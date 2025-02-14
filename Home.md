@@ -1,19 +1,29 @@
-# Microservice development guideline - wstemplate
+# Microservice development guideline
 
 <!-- TOC -->
-* [Microservice development guideline - wstemplate](#microservice-development-guideline---wstemplate)
-  * [1 Technologies](#1-technologies)
-    * [1.1 Naming conventions](#11-naming-conventions)
-    * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
+* [Microservice development guideline](#microservice-development-guideline)
+  * [1.1 Naming conventions](#11-naming-conventions)
+  * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
+  * [1.3 Unified error response](#13-unified-error-response)
 <!-- TOC -->
 
 This guideline provides developers with an aid for Spring Boot-based development. Throughout this guide you will find know-how tags, like this: `#know-how:custom-rest-error-response`. The source code is labeled with these tags, so you can just search for the tags to get each relevant places of a given technology.  
 
-## 1 Technologies
-
-### 1.1 Naming conventions
+## 1.1 Naming conventions
 
 - Microservices names are written with lowercase letters separated by a dash.
 - The APIs have the same name as the implementation with an additional "-api" postfix.
 
-### [1.2 Synchronous communication between microservices](Synchronous-communication-between-microservices)
+## 1.2 Synchronous communication between microservices
+
+For synchronous communication between microservices, we use REST. On the provider side, we use RestController, while on the consumer side, we utilise a Feign client. To ensure consistent synchronisation between the two, the functionality is defined in an interface, which is then extended by both the RestController and the Feign client. This approach allows the Java compiler to alert us in case of any changes.
+
+[Continue reading...](Synchronous-communication-between-microservices)
+
+## 1.3 Unified error response
+
+Tag: `#know-how:custom-rest-error-response`
+
+In the example above, we saw that the Feign client can throw a `ResourceNotFoundException`. This means that on the client side, we don’t need to deal with HTTP error codes, as the same exception that was thrown by the provider will be reconstructed
+
+[Continue reading...](Unified-error-response)

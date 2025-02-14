@@ -1,0 +1,91 @@
+In the example above, we saw that the Feign client can throw a `ResourceNotFoundException`. This means that on the client side, we don’t need to deal with HTTP error codes, as the same exception that was thrown by the provider will be reconstructed. This is handled by the `ApplicationSpecificRestExceptionHandler` class.
+
+```java
+@Order(Ordered.HIGHEST_PRECEDENCE)
+@ControllerAdvice
+@Slf4j
+@RequiredArgsConstructor
+public class ApplicationSpecificRestExceptionHandler extends DefaultRestExceptionResponseHandler
+{
+    private final Tracer tracer;
+
+    private String getTraceId()
+    {
+        final Span span = tracer.currentSpan();
+        return span != null
+                ? span.context().traceId()
+                : null;
+    }
+    
+    @ExceptionHandler({Exception.class})
+    public ResponseEntity<RestExceptionResponse> applicationSpecificExceptionHandler(Exception ex, WebRequest request)
+    {
+        return super.exceptionHandler(ex, request, getTraceId());
+    }
+}
+```
+This is how it looks like in Json:
+```json
+{
+    "timestamp": "2025-02-13T14:03:22.039",
+    "status": 404,
+    "error": "Not Found",
+    "path": "uri=/api/service/users/2",
+    "traceId": "67aded999bbae151c26b8dd40f8bfbe3",
+    "exception": {
+        "message": "No user found by userId: 2",
+        "exceptionClass": "hu.perit.spvitamin.spring.exception.ResourceNotFoundException",
+        "superClasses": [
+            "hu.perit.spvitamin.spring.exception.ResourceNotFoundException",
+            "java.lang.Exception",
+            "java.lang.Throwable",
+            "java.lang.Object"
+        ],
+        "stackTrace": [
+            {
+                "classLoaderName": null,
+                "moduleName": null,
+                "moduleVersion": null,
+                "methodName": "getUserDTOById",
+                "fileName": "UserServiceImpl.java",
+                "lineNumber": 90,
+                "nativeMethod": false,
+                "className": "hu.perit.template.authservice.services.impl.user.UserServiceImpl"
+            }
+        ],
+        "cause": null
+    }
+}
+```
+The `RestExceptionResponseDecoder` class will reconstruct the exception on the client side.
+
+If the original exception class is not available on the client side, (e.g. `SqlServerException` or some provider specific one) an instance of `ServerException` will be thrown. If you only want to log the exception, our `ServerException` behaves like the original exception. The method `toString()` provides the very same output as the original exception.
+
+```java
+public interface ServerExceptionInterface {
+    String getClassName();
+    boolean instanceOf(Class anExceptionClass);
+    boolean instanceOf(String anExceptionClassName);
+    List<String> getSuperClassNames();
+    Annotation[] getAnnotations();
+}
+```
+
+There is a wrapper class `ExceptionWrapper` which can be created out of a `Throwable`. No matter if the `Throwable` was a `ServerException` or a regular exception, the wrapper handles both types identically.
+```java
+    @Override
+    public boolean isFatalException(Throwable ex) {
+        ExceptionWrapper exception = ExceptionWrapper.of(ex);
+
+        if (exception.causedBy("org.apache.http.conn.ConnectTimeoutException")
+                || exception.causedBy("org.apache.http.NoHttpResponseException")
+                || exception.causedBy("org.apache.http.conn.HttpHostConnectException")
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+```
+The method `causedBy` is more advanced than `instanceof` because the first returns true if the exception itself is an instance of the parameter, or the parameter is anywhere in the cause chain.
+

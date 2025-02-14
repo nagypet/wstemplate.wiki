@@ -1,5 +1,3 @@
-# Synchronous communication between microservices
-
 For synchronous communication between microservices, we use REST. On the provider side, we use RestController, while on the consumer side, we utilise a Feign client. To ensure consistent synchronisation between the two, the functionality is defined in an interface, which is then extended by both the RestController and the Feign client. This approach allows the Java compiler to alert us in case of any changes.
 
 ![](docs/images/01_providers_consumers.jpg)
@@ -50,7 +48,7 @@ public interface TemplateAuthServiceClient extends TemplateAuthServiceApi
 }
 ```
 
-#### Using the Feign client within the consumer
+## Using the Feign client within the consumer
 
 ```groovy
 dependencies {
