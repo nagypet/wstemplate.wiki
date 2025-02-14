@@ -1,14 +1,24 @@
 # Microservice development guideline
 
+This guideline provides developers with an aid for Spring Boot-based development. Throughout this guide you will find know-how tags, like this: `#know-how:custom-rest-error-response`. The source code is labeled with these tags, so you can just search for the tags to get each relevant places of a given technology.
+
+Table of Content
 <!-- TOC -->
 * [Microservice development guideline](#microservice-development-guideline)
   * [1.1 Naming conventions](#11-naming-conventions)
   * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
   * [1.3 Unified error response](#13-unified-error-response)
   * [1.4 Stateless services](#14-stateless-services)
+  * [1.5 Local users](#15-local-users)
+  * [1.6 Authentication](#16-authentication)
+  * [1.7 Role based security](#17-role-based-security)
+  * [1.8 Persistence](#18-persistence)
+  * [1.9 Tracing](#19-tracing)
+  * [1.10 Logging](#110-logging)
+  * [1.11 Health checks](#111-health-checks)
+  * [1.12 Monitoring](#112-monitoring)
+  * [1.13 Kubernetes](#113-kubernetes)
 <!-- TOC -->
-
-This guideline provides developers with an aid for Spring Boot-based development. Throughout this guide you will find know-how tags, like this: `#know-how:custom-rest-error-response`. The source code is labeled with these tags, so you can just search for the tags to get each relevant places of a given technology.  
 
 ## 1.1 Naming conventions
 
@@ -34,3 +44,21 @@ In the example above, we saw that the Feign client can throw a `ResourceNotFound
 It is important to anticipate that in a K8s or Openshift cluster, the pod will run in multiple instances. In such cases, it is crucial to understand that we cannot predict which pod will receive a given request. Therefore, microservices must not store any data in memory that might be required to handle a request.
 
 [Continue reading...](Stateless-services)
+
+## 1.5 Local users
+
+## 1.6 Authentication
+
+## 1.7 Role based security
+
+## 1.8 Persistence
+
+## 1.9 Tracing
+
+## 1.10 Logging
+
+## 1.11 Health checks
+
+## 1.12 Monitoring
+
+## 1.13 Kubernetes
