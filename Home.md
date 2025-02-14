@@ -5,6 +5,7 @@
   * [1.1 Naming conventions](#11-naming-conventions)
   * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
   * [1.3 Unified error response](#13-unified-error-response)
+  * [1.4 Stateless services](#14-stateless-services)
 <!-- TOC -->
 
 This guideline provides developers with an aid for Spring Boot-based development. Throughout this guide you will find know-how tags, like this: `#know-how:custom-rest-error-response`. The source code is labeled with these tags, so you can just search for the tags to get each relevant places of a given technology.  
