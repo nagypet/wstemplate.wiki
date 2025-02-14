@@ -16,4 +16,4 @@ This guideline provides developers with an aid for Spring Boot-based development
 - Microservices names are written with lowercase letters separated by a dash.
 - The APIs have the same name as the implementation with an additional "-api" postfix.
 
-### [1.2 Synchronous communication between microservices](Synchronous-communication-between-microservices.md)
+### [1.2 Synchronous communication between microservices](Synchronous-communication-between-microservices)
