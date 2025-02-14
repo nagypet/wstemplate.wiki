@@ -27,3 +27,9 @@ Tag: `#know-how:custom-rest-error-response`
 In the example above, we saw that the Feign client can throw a `ResourceNotFoundException`. This means that on the client side, we don’t need to deal with HTTP error codes, as the same exception that was thrown by the provider will be reconstructed
 
 [Continue reading...](Unified-error-response)
+
+## 1.4 Stateless services
+
+It is important to anticipate that in a K8s or Openshift cluster, the pod will run in multiple instances. In such cases, it is crucial to understand that we cannot predict which pod will receive a given request. Therefore, microservices must not store any data in memory that might be required to handle a request.
+
+[Continue reading...](Stateless-services)

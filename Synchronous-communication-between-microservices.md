@@ -1,4 +1,4 @@
-For synchronous communication between microservices, we use REST. On the provider side, we use RestController, while on the consumer side, we utilise a Feign client. To ensure consistent synchronisation between the two, the functionality is defined in an interface, which is then extended by both the RestController and the Feign client. This approach allows the Java compiler to alert us in case of any changes.
+**For synchronous communication between microservices, we use REST. On the provider side, we use RestController, while on the consumer side, we utilise a Feign client. To ensure consistent synchronisation between the two, the functionality is defined in an interface, which is then extended by both the RestController and the Feign client. This approach allows the Java compiler to alert us in case of any changes.**
 
 ![](docs/images/01_providers_consumers.jpg)
 
@@ -9,6 +9,7 @@ For synchronous communication between microservices, we use REST. On the provide
   </div>
 </div>
 
+## Api
 
 ```java
 public interface TemplateAuthServiceApi
@@ -22,6 +23,8 @@ public interface TemplateAuthServiceApi
     void deleteRole(Long userId, RoleSet roleSet) throws ResourceNotFoundException;
 }
 ```
+
+## Feign client
 
 ```java
 public interface TemplateAuthServiceClient extends TemplateAuthServiceApi

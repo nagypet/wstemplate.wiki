@@ -1,5 +1,6 @@
-In the example above, we saw that the Feign client can throw a `ResourceNotFoundException`. This means that on the client side, we don’t need to deal with HTTP error codes, as the same exception that was thrown by the provider will be reconstructed. This is handled by the `ApplicationSpecificRestExceptionHandler` class.
+**In the example above, we saw that the Feign client can throw a `ResourceNotFoundException`. This means that on the client side, we don’t need to deal with HTTP error codes, as the same exception that was thrown by the provider will be reconstructed.** This is handled by the `ApplicationSpecificRestExceptionHandler` class.
 
+## ApplicationSpecificRestExceptionHandler
 ```java
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @ControllerAdvice
@@ -24,7 +25,7 @@ public class ApplicationSpecificRestExceptionHandler extends DefaultRestExceptio
     }
 }
 ```
-This is how it looks like in Json:
+The error response looks like this in Json:
 ```json
 {
     "timestamp": "2025-02-13T14:03:22.039",
@@ -57,6 +58,8 @@ This is how it looks like in Json:
     }
 }
 ```
+
+## RestExceptionResponseDecoder
 The `RestExceptionResponseDecoder` class will reconstruct the exception on the client side.
 
 If the original exception class is not available on the client side, (e.g. `SqlServerException` or some provider specific one) an instance of `ServerException` will be thrown. If you only want to log the exception, our `ServerException` behaves like the original exception. The method `toString()` provides the very same output as the original exception.
