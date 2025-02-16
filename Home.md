@@ -53,6 +53,19 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 
 ## 1.8 Persistence
 
+- General thoughts on database design
+- Guidelines for Java Implementation
+- Connecting to the database
+- Retryer
+- Liquibase
+- Auditing
+- Optimistic locking
+- Pessimistic locking
+- No locking
+- Best practices
+
+[Continue reading...](Persistence)
+
 ## 1.9 Tracing
 
 ## 1.10 Logging
@@ -62,3 +75,5 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 ## 1.12 Monitoring
 
 ## 1.13 Kubernetes
+
+## 1.14 Version catalog
