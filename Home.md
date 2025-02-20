@@ -72,7 +72,40 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 
 ## 1.11 Health checks
 
+In a Kubernetes or OpenShift cluster, the cluster is responsible for managing services and restarting them when necessary. To support this, we typically use three endpoints within the health check mechanism:
+
+- Startup: This is used to verify that all necessary conditions for the application to run are met during startup. We can include all relevant health contributors here.
+- Readiness: This indicates whether the application is ready to handle traffic. If a service depends on external resources (e.g., a database or a message broker), it should not receive requests until these dependencies are available. Kubernetes will only route traffic to a pod if its readiness check passes.
+- Liveness: This checks whether the application is still running correctly. If this check fails, Kubernetes will restart the pod. It is useful for detecting unrecoverable application failures, such as deadlocks or memory leaks.
+
+To enable these endpoints, they must be properly configured in the application.yaml file.
+
+```yaml
+management:
+  endpoint:
+    refresh.enabled: true
+    health:
+      probes:
+        enabled: true
+      show-details: always
+      group:
+        startup:
+          include: "ping, diskSpace, db, redis, ..."
+        readiness:
+          include: "ping, readinessState"
+        liveness:
+          include: "ping, livenessState"
+```
+
+Spring Boot provides built-in support for handling readiness and liveness endpoints, and these work exceptionally well. The key consideration is to ensure that external dependencies are not included in the liveness check. For example, database health should not be part of the liveness probe, as restarting the pod in the event of a database outage usually does not resolve the issue — in fact, it may make the situation worse.
+
 ## 1.12 Monitoring
+
+- Improved database health indicator
+- Performance metrics
+- Application specific metrics
+ 
+[Continue reading...](Monitoring)
 
 ## 1.13 Kubernetes
 
