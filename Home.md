@@ -20,7 +20,7 @@ Table of Content
   * [1.13 Admin-GUI](#113-admin-gui)
   * [1.14 Loading host-dependent profiles](#114-loading-host-dependent-profiles)
   * [1.15 The pwdtool](#115-the-pwdtool)
-  * [1.16 The json-time module](#116-the-json-time-module)
+  * [1.16 JsonSerializer](#116-jsonserializer)
 <!-- TOC -->
 
 ## 1.1 Naming conventions
@@ -231,6 +231,20 @@ In the `spvitamin` package there is a command-line utility which can encrypt and
 [Continue reading...](The-pwdtool)
 
 
-## 1.16 The json-time module
+## 1.16 JsonSerializer
+
+Dependencies: `spvitamin-json-time`.
+
+This is a properly configured Json and Yaml mapper based on `ObjectMapper`. It uses the `SpvitaminTimeModul` which is an improved version of the `JavaTimeModul`. Please see the comparison here.
 
 [How to make a super robust json time converter](https://github.com/nagypet/articles/wiki/How-to-make-a-super-robust-json-time-converter).
+
+
+Usage:
+```java
+String json = JSonSerializer.toJson(object);
+
+MyClass myClass = JSonSerializer.fromJson(dateAsString, MyClass.class);
+```
+
+Use it everywhere instead of the plain `ObjectMapper`.
