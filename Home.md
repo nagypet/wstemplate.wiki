@@ -228,3 +228,8 @@ Dependencies: `spvitamin-spring-general`.
 In the `spvitamin` package there is a command-line utility which can encrypt and decrypt passwords. Build the pwdtool first with `./gradlew clean dist`, and copy the whole folder into some other place, where you will set the project-specific salt. **Example**: `wstemplate/util/pwdtool`.
 
 [Continue reading...](The-pwdtool)
+
+
+## 1.16 The json-time module
+
+[How to make a super robust json time converter](https://github.com/nagypet/articles/wiki/How-to-make-a-super-robust-json-time-converter).
