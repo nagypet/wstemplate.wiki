@@ -18,6 +18,7 @@ Table of Content
   * [1.11 Monitoring](#111-monitoring)
   * [1.12 Version catalog](#112-version-catalog)
   * [1.13 Admin-GUI](#113-admin-gui)
+  * [1.14 Loading host-dependent profiles](#114-loading-host-dependent-profiles)
 <!-- TOC -->
 
 ## 1.1 Naming conventions
@@ -211,3 +212,12 @@ To easily determine whether a service is running and, if so, which version it is
 ![](docs/images/06_admin_gui.jpg)
 
 [Continue reading...](Admin-gui)
+
+
+## 1.14 Loading host-dependent profiles
+
+Sometimes  configurations depend on the host where the application is running. The `SpvitaminApplication` can load additional profiles depending on the host.
+
+Dependencies: `spvitamin-spring-general`.
+
+[Continue reading...](Loading-host-dependent-profiles)

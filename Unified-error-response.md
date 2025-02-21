@@ -1,5 +1,7 @@
 **In the example above, we saw that the Feign client can throw a `ResourceNotFoundException`. This means that on the client side, we don’t need to deal with HTTP error codes, as the same exception that was thrown by the provider will be reconstructed.** This is handled by the `ApplicationSpecificRestExceptionHandler` class.
 
+Dependencies: `spvitamin-spring-general`.
+
 ## ApplicationSpecificRestExceptionHandler
 ```java
 @Order(Ordered.HIGHEST_PRECEDENCE)
