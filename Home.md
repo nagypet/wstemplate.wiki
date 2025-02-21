@@ -17,6 +17,7 @@ Table of Content
   * [1.10 Health checks](#110-health-checks)
   * [1.11 Monitoring](#111-monitoring)
   * [1.12 Version catalog](#112-version-catalog)
+  * [1.13 Admin-GUI](#113-admin-gui)
 <!-- TOC -->
 
 ## 1.1 Naming conventions
