@@ -244,7 +244,7 @@ Usage:
 ```java
 String json = JSonSerializer.toJson(object);
 
-MyClass myClass = JSonSerializer.fromJson(dateAsString, MyClass.class);
+MyClass myClass = JSonSerializer.fromJson(myClassInJson, MyClass.class);
 ```
 
 Use it everywhere instead of the plain `ObjectMapper`.
