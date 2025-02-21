@@ -202,3 +202,11 @@ In a system consisting of many microservices, keeping the versions of third-part
 With this file, we can define component versions in a single place.
 
 [Continue reading...](Version-catalog)
+
+## 1.13 Admin-GUI
+
+To easily determine whether a service is running and, if so, which version it is using, the spvitamin package includes an admin GUI. This interface is typically accessible at the service's domain address, but the access path can be configured as needed.
+
+![](docs/images/06_admin_gui.jpg)
+
+[Continue reading...](Admin-gui)
