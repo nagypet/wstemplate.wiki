@@ -18,6 +18,7 @@ Table of Content
   * [1.11 Health checks](#111-health-checks)
   * [1.12 Monitoring](#112-monitoring)
   * [1.13 Kubernetes](#113-kubernetes)
+  * [1.14 Version catalog](#114-version-catalog)
 <!-- TOC -->
 
 ## 1.1 Naming conventions
@@ -133,6 +134,13 @@ We need to prepare for issues that arise specifically in the production environm
 
 There is extensive support for logging in the `spvitamin-spring-logging` package. Let's go through these features one by one.
 
+- Endpoint-level logging with `@LoggedRestMethod`
+- StackTracer
+- ObjectLogger
+- HttpLogger
+- Logback
+- Log listener
+
 [Continue reading...](Logging)
 
 
@@ -176,3 +184,9 @@ Spring Boot provides built-in support for handling readiness and liveness endpoi
 ## 1.13 Kubernetes
 
 ## 1.14 Version catalog
+
+In a system consisting of many microservices, keeping the versions of third-party components consistent can be challenging. As a result, the final outcome can become chaotic—sometimes multiple versions of the same component end up on the classpath, and which one gets loaded is purely a matter of chance. This is where version-catalog.toml comes in handy.
+
+With this file, we can define component versions in a single place.
+
+[Continue reading...](Version-catalog)

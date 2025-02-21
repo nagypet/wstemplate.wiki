@@ -1,10 +1,19 @@
+<!-- TOC -->
+  * [Endpoint-level logging with `@LoggedRestMethod`](#endpoint-level-logging-with-loggedrestmethod)
+  * [StackTracer](#stacktracer)
+  * [ObjectLogger](#objectlogger)
+  * [HttpLogger](#httplogger)
+  * [Logback](#logback)
+  * [Log listener](#log-listener)
+<!-- TOC -->
+
 Starting the discussion from a broader perspective, the first thing we need to understand is why logging is essential. The main reason is that we cannot debug in a production environment. Even if we could, it wouldn’t be of much help, as issues reported by customers can only be reproduced in a local test environment in the simplest cases. If they were easy to reproduce, our testers would have already found them. :-)
 
 We need to prepare for issues that arise specifically in the production environment under special conditions. This is why we require logging that allows us to identify the root cause of errors occurring in the live system. At the same time, we must be mindful to log as little as possible, as logs consume a significant amount of storage space.
 
 There is extensive support for logging in the `spvitamin-spring-logging` package. Let's go through these features one by one.
 
-## Endpoint-level logging with LoggedRestMethod
+## Endpoint-level logging with `@LoggedRestMethod`
 
 It is always a good idea to log the incoming requests and the input parameters. For doing this, you can use the `@LoggedRestMethod` annotation.
 
@@ -264,4 +273,48 @@ For the production environment we need other appenders like this:
         </providers>
     </encoder>
 </appender>
+```
+
+## Log listener
+
+The `@LoggedRestMethod` annotation sends the `LogEvent` which you can listen to with an `@EventListener`. This mechanism can be used to asynchronously post-process log events.
+
+```java
+@Data
+public class LogEvent
+{
+    private Object source;
+    private LocalDateTime eventTime;
+    private boolean directionInput;
+    private String clientIpAddr;
+    private String externalTraceId;
+    private String user;
+    private String hostName;
+    private String subsystemName;
+    private int eventId;
+    private String eventText;
+    private String parameters;
+    private Map<String, Object> options;
+    private Arguments arguments;
+}
+```
+
+This listener stores the logs in a database table.
+```java
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class LogEventListener
+{
+    private final EventLogRepo eventLogRepo;
+    private final LogEventMapper logEventMapper;
+
+    @Async
+    @EventListener
+    void onApplicationEvent(LogEvent logEvent)
+    {
+        EventLogEntity entity = this.logEventMapper.map(logEvent);
+        this.eventLogRepo.save(entity);
+    }
+}
 ```
