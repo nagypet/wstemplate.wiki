@@ -18,7 +18,7 @@ public class AuthServiceApplication
 
 The `SpvitaminApplication` supplements the `spring.profiles.active` environment variable, allowing additional profiles to be loaded based on the following algorithm.
 
-If the `spring.profiles.active` variable has a value, the `spvitamin-defaults` and <hostname> profiles are added to it.
+If the `spring.profiles.active` variable has a value, the `spvitamin-defaults` and `<hostname>` profiles are added to it.
 
 **Example**:
 
