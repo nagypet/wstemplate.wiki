@@ -68,7 +68,73 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 
 ## 1.9 Tracing
 
+Tracing is responsible for tracking the execution of a request across multiple microservices. To achieve this, the following dependencies are required:
+
+```
+implementation 'io.micrometer:micrometer-tracing'
+implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+```
+
+The `micrometer-tracing-bridge-brave` automatically put the trace context into the current thread.
+
+The trace ID must be included in the logs.
+
+In case of logback: `[%32X{traceId:-}]`
+
+```xml
+<appender name="application-message" class="ch.qos.logback.core.ConsoleAppender">
+  <encoder>
+    <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%32X{traceId:-}] %-5p --- [%-15.15t] %-30.30c{1}%4L : %m %n</pattern>
+  </encoder>
+</appender>
+```
+
+If you need to retrieve the current trace ID anywhere in the code, you can do it as follows:
+
+```java
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+
+@Component
+@RequiredArgsConstructor
+public class AnyClass
+{
+    private final Tracer tracer;
+
+    private String getTraceId()
+    {
+        final Span span = tracer.currentSpan();
+        return span != null
+                ? span.context().traceId()
+                : null;
+    }
+}
+```
+
+In the case of asynchronous execution, it is necessary to ensure the propagation of the ThreadContext to the new thread.
+
+```java
+// Persisting keywords parallel
+AsyncContext context = AsyncContext.getContext();
+keywords.stream().parallel().forEach(keyword -> {
+    ContextReplicator.setContext(context);
+    CheckedExceptionConverter.invokeVoid(() -> keywordService.saveKeyword(documentEntity.getDocId(), keyword));
+});
+```
+
+The classes `AsyncContext` and `ContextReplicator` are part of the `spvitamin-spring-security` package. These will replicate not only the ThreadContext but the SecurityContext as well.
+
+
 ## 1.10 Logging
+
+Starting the discussion from a broader perspective, the first thing we need to understand is why logging is essential. The main reason is that we cannot debug in a production environment. Even if we could, it wouldn’t be of much help, as issues reported by customers can only be reproduced in a local test environment in the simplest cases. If they were easy to reproduce, our testers would have already found them. :-)
+
+We need to prepare for issues that arise specifically in the production environment under special conditions. This is why we require logging that allows us to identify the root cause of errors occurring in the live system. At the same time, we must be mindful to log as little as possible, as logs consume a significant amount of storage space.
+
+There is extensive support for logging in the `spvitamin-spring-logging` package. Let's go through these features one by one.
+
+[Continue reading...](Logging)
+
 
 ## 1.11 Health checks
 
