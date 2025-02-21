@@ -19,6 +19,7 @@ Table of Content
   * [1.12 Version catalog](#112-version-catalog)
   * [1.13 Admin-GUI](#113-admin-gui)
   * [1.14 Loading host-dependent profiles](#114-loading-host-dependent-profiles)
+  * [1.15 The pwdtool](#115-the-pwdtool)
 <!-- TOC -->
 
 ## 1.1 Naming conventions
@@ -221,3 +222,9 @@ Sometimes  configurations depend on the host where the application is running. T
 Dependencies: `spvitamin-spring-general`.
 
 [Continue reading...](Loading-host-dependent-profiles)
+
+## 1.15 The pwdtool
+
+In the `spvitamin` package there is a command-line utility which can encrypt and decrypt passwords. Build the pwdtool first with `./gradlew clean dist`, and copy the whole folder into some other place, where you will set the project-specific salt. **Example**: `wstemplate/util/pwdtool`.
+
+[Continue reading...](The-pwdtool)
