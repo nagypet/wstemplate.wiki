@@ -9,16 +9,14 @@ Table of Content
   * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
   * [1.3 Unified error response](#13-unified-error-response)
   * [1.4 Stateless services](#14-stateless-services)
-  * [1.5 Local users](#15-local-users)
+  * [1.5 User accounts and roles](#15-user-accounts-and-roles)
   * [1.6 Authentication](#16-authentication)
-  * [1.7 Role based security](#17-role-based-security)
-  * [1.8 Persistence](#18-persistence)
-  * [1.9 Tracing](#19-tracing)
-  * [1.10 Logging](#110-logging)
-  * [1.11 Health checks](#111-health-checks)
-  * [1.12 Monitoring](#112-monitoring)
-  * [1.13 Kubernetes](#113-kubernetes)
-  * [1.14 Version catalog](#114-version-catalog)
+  * [1.7 Persistence](#17-persistence)
+  * [1.8 Tracing](#18-tracing)
+  * [1.9 Logging](#19-logging)
+  * [1.10 Health checks](#110-health-checks)
+  * [1.11 Monitoring](#111-monitoring)
+  * [1.12 Version catalog](#112-version-catalog)
 <!-- TOC -->
 
 ## 1.1 Naming conventions
@@ -46,13 +44,29 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 
 [Continue reading...](Stateless-services)
 
-## 1.5 Local users
+## 1.5 User accounts and roles
+
+In our applications, we manage permissions based on user account roles. The `spvitamin` library provides a flexible implementation that allows us to handle this comprehensively.
+
+The approach consists of the following steps:
+
+- **Defining accounts**, which can be local users, Active Directory (AD) users, or AD groups.
+- **Mapping accounts to roles**, specifying which roles are assigned to each account.
+- **Defining role-based permissions**, allowing us to control access at the endpoint level.
+
+Let’s see how this works in practice.
+
+[Continue reading...](User-accounts-and-roles)
+
 
 ## 1.6 Authentication
 
-## 1.7 Role based security
+To ensure authentication functions properly, our application must implement the `AuthApi` interface. The `JwtTokenProvider` class generates a token in the form of an `AuthorizationToken` object.
 
-## 1.8 Persistence
+[Continue reading...](Authentication)
+
+
+## 1.7 Persistence
 
 - General thoughts on database design
 - Guidelines for Java Implementation
@@ -67,7 +81,7 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 
 [Continue reading...](Persistence)
 
-## 1.9 Tracing
+## 1.8 Tracing
 
 Tracing is responsible for tracking the execution of a request across multiple microservices. To achieve this, the following dependencies are required:
 
@@ -126,7 +140,7 @@ keywords.stream().parallel().forEach(keyword -> {
 The classes `AsyncContext` and `ContextReplicator` are part of the `spvitamin-spring-security` package. These will replicate not only the ThreadContext but the SecurityContext as well.
 
 
-## 1.10 Logging
+## 1.9 Logging
 
 Starting the discussion from a broader perspective, the first thing we need to understand is why logging is essential. The main reason is that we cannot debug in a production environment. Even if we could, it wouldn’t be of much help, as issues reported by customers can only be reproduced in a local test environment in the simplest cases. If they were easy to reproduce, our testers would have already found them. :-)
 
@@ -144,7 +158,7 @@ There is extensive support for logging in the `spvitamin-spring-logging` package
 [Continue reading...](Logging)
 
 
-## 1.11 Health checks
+## 1.10 Health checks
 
 In a Kubernetes or OpenShift cluster, the cluster is responsible for managing services and restarting them when necessary. To support this, we typically use three endpoints within the health check mechanism:
 
@@ -173,7 +187,7 @@ management:
 
 Spring Boot provides built-in support for handling readiness and liveness endpoints, and these work exceptionally well. The key consideration is to ensure that external dependencies are not included in the liveness check. For example, database health should not be part of the liveness probe, as restarting the pod in the event of a database outage usually does not resolve the issue — in fact, it may make the situation worse.
 
-## 1.12 Monitoring
+## 1.11 Monitoring
 
 - Improved database health indicator
 - Performance metrics
@@ -181,9 +195,7 @@ Spring Boot provides built-in support for handling readiness and liveness endpoi
  
 [Continue reading...](Monitoring)
 
-## 1.13 Kubernetes
-
-## 1.14 Version catalog
+## 1.12 Version catalog
 
 In a system consisting of many microservices, keeping the versions of third-party components consistent can be challenging. As a result, the final outcome can become chaotic—sometimes multiple versions of the same component end up on the classpath, and which one gets loaded is purely a matter of chance. This is where version-catalog.toml comes in handy.
 
