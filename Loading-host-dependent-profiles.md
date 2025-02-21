@@ -50,7 +50,7 @@ In this case, the following profiles will be activated:
 
 In files with the .sysprofiles extension, we can define key-value pairs that are equivalent to specifying them with the -D option when starting the JVM. For example:
 
-`application.sysproperties`
+`application.sysproperties`:
 ```
 user.country=US
 user.language=en
@@ -60,6 +60,15 @@ This is equivalent to starting the JVM as follows:
 ```
 java -Duser.country=HU -Duser.language=en -Dfile.encoding=utf-8 -jar myapp.jar
 ```
+The following files will be searched:
+- `application.sysproperties`
+- `config/application.sysproperties`
+- each activated profile.sysproperties
+- each activated profile.sysproperties in the config folder
+- `default.sysproperties`
+- `config/default.sysproperties`
+
+
 This was necessary when a client required the following settings for Kafka authentication, but only in the DEV environment, while a different configuration was needed in PROD.
 ```
 java -Djava.security.auth.login.config=config/dev/kafka_client_jaas.conf -Djava.security.krb5.conf=config/dev/krb5.conf -jar myapp.jar
