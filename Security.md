@@ -14,6 +14,7 @@ Let’s see how this works in practice.
   * [Mapping permissions to roles](#mapping-permissions-to-roles)
   * [Configuring the LDAP](#configuring-the-ldap)
   * [WebSecurityConfig](#websecurityconfig)
+  * [NullSecurityProvider](#nullsecurityprovider)
 <!-- TOC -->
 
 ## Local user accounts
@@ -161,3 +162,21 @@ public interface TemplateAuthServiceControllerApi extends TemplateAuthServiceApi
     // ...
 }
 ```
+
+## NullSecurityProvider
+
+In a development environment we generally do not use real certificates. That is why SSL connections can not be established. We receive an exception like this: 
+
+```
+PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target
+```
+
+To overcome this problem, we can completely disable the verification of the trust material.
+
+```yaml
+server:
+  ssl:
+    ignore-certificate-validation: true
+```
+
+**Of course this should not be used in production environments!**

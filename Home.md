@@ -9,7 +9,7 @@ Table of Content
   * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
   * [1.3 Unified error response](#13-unified-error-response)
   * [1.4 Stateless services](#14-stateless-services)
-  * [1.5 User accounts and roles](#15-user-accounts-and-roles)
+  * [1.5 Security](#15-security)
   * [1.6 Authentication](#16-authentication)
   * [1.7 Persistence](#17-persistence)
   * [1.8 Tracing](#18-tracing)
@@ -50,7 +50,7 @@ It is important to anticipate that in a K8s or Openshift cluster, the pod will r
 
 [Continue reading...](Stateless-services)
 
-## 1.5 User accounts and roles
+## 1.5 Security
 
 In our applications, we manage permissions based on user account roles. The `spvitamin` library provides a flexible implementation that allows us to handle this comprehensively.
 
@@ -62,7 +62,7 @@ The approach consists of the following steps:
 
 Let’s see how this works in practice.
 
-[Continue reading...](User-accounts-and-roles)
+[Continue reading...](Security)
 
 
 ## 1.6 Authentication
