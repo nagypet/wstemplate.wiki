@@ -1,10 +1,10 @@
-# Microservice development guideline
+# 1 Microservice development guideline
 
 This guideline provides developers with an aid for Spring Boot-based development. Throughout this guide you will find know-how tags, like this: `#know-how:custom-rest-error-response`. The source code is labeled with these tags, so you can just search for the tags to get each relevant places of a given technology.
 
 Table of Content
 <!-- TOC -->
-* [Microservice development guideline](#microservice-development-guideline)
+* [1 Microservice development guideline](#1-microservice-development-guideline)
   * [1.1 Naming conventions](#11-naming-conventions)
   * [1.2 Synchronous communication between microservices](#12-synchronous-communication-between-microservices)
   * [1.3 Unified error response](#13-unified-error-response)
@@ -20,10 +20,11 @@ Table of Content
   * [1.13 Admin-GUI](#113-admin-gui)
   * [1.14 Loading host-dependent profiles](#114-loading-host-dependent-profiles)
   * [1.15 The pwdtool](#115-the-pwdtool)
-  * [1.16 JsonSerializer](#116-jsonserializer)
-  * [1.17 Took](#117-took)
-  * [1.18 Type Helpers](#118-type-helpers)
-  * [1.19 Using OffsetDateTime wherever possible](#119-using-offsetdatetime-wherever-possible)
+* [2 Best Practices](#2-best-practices)
+  * [2.1 JsonSerializer](#21-jsonserializer)
+  * [2.2 Took](#22-took)
+  * [2.3 Type Helpers](#23-type-helpers)
+  * [2.4 Using OffsetDateTime wherever possible](#24-using-offsetdatetime-wherever-possible)
 <!-- TOC -->
 
 For further details of the `spvitamin` package please visit my [blog on software development](https://github.com/nagypet/articles/wiki).
@@ -236,7 +237,9 @@ In the `spvitamin` package there is a command-line utility which can encrypt and
 [Continue reading...](The-pwdtool)
 
 
-## 1.16 JsonSerializer
+# 2 Best Practices
+
+## 2.1 JsonSerializer
 
 Dependencies: `spvitamin-json-time`.
 
@@ -254,7 +257,7 @@ MyClass myClass = JSonSerializer.fromJson(myClassInJson, MyClass.class);
 
 Use it everywhere instead of the plain `ObjectMapper`.
 
-## 1.17 Took
+## 2.2 Took
 
 To print the execution time of a method we can use the Took class.
 
@@ -273,7 +276,7 @@ This will create the following log entry.
 2025-02-21 06:10:15.900 [67b80ab7a9392d735ffdf91096850c00] DEBUG --- [nio-8488-exec-1] h.p.s.c.t.Took                 137 : h.p.m.r.DocumentController.createDocument() took 17 ms. Start time: 2025-02-21 06:10:15.882, end time: 2025-02-21 06:10:15.899 
 ```
 
-## 1.18 Type Helpers
+## 2.3 Type Helpers
 
 `spvitamin-core` package:
 
@@ -288,7 +291,7 @@ This will create the following log entry.
 [Continue reading...](Type-helpers)
 
 
-## 1.19 Using OffsetDateTime wherever possible
+## 2.4 Using OffsetDateTime wherever possible
 
 When it comes to handling date and time, the primary data type that should come to mind is `OffsetDateTime`. Whether it's data exchange between the backend and frontend or communication between backends, always use `OffsetDateTime`.
 
