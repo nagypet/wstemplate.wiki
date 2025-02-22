@@ -25,6 +25,7 @@ Table of Content
   * [2.2 Took](#22-took)
   * [2.3 Type Helpers](#23-type-helpers)
   * [2.4 Using OffsetDateTime wherever possible](#24-using-offsetdatetime-wherever-possible)
+  * [2.5 Accessing Spring-Managed Beans from Outside](#25-accessing-spring-managed-beans-from-outside)
 <!-- TOC -->
 
 For further details of the `spvitamin` package please visit my [blog on software development](https://github.com/nagypet/articles/wiki).
@@ -309,3 +310,14 @@ I once worked on a large project where the task was to implement an online credi
 A lot of errors occurred because the frontend returned the desired execution time using the `LocalDateTime` data type. Naturally, it makes a huge difference if someone is sitting in Honolulu and enters, for example, 2025-02-**22** 09:11:00, because if the European server executes the transfer at that local European time, this would mean in Honolulu 2025-02-**21** 22:11:00.
 
 As a result, the transfer would be executed a **whole day earlier** than the Hawaiian user intended.
+
+
+## 2.5 Accessing Spring-Managed Beans from Outside
+
+Tag: `#know-how:access-spring-managed-beans-from-outside`
+
+In a POJO, where the Spring DI doesn't work, we can use the `SpringContext` class.
+
+```java
+AuthorizationService authorizationService = SpringContext.getBean(AuthorizationService.class);
+```

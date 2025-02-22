@@ -65,6 +65,8 @@ The `spvitamin-spring-data` is a collection of helper classes that make the usag
 
 ## Connecting to the database
 
+Tag: `#know-how:hibernate-configuration`
+
 The configuration of the EntityManager and TransactionManager are in the DemoDbConfig class.
 
 ```java
@@ -247,6 +249,8 @@ databaseChangeLog:
 ![](docs/images/04_liquibase_idea_3.jpg)
 
 ## Auditing
+
+Tag: `#know-how:jpa-auditing`
 
 To automatically insert auditing data, such as who has created or updated a record and when, we can use the auditing feature of Spring.
 

@@ -175,7 +175,7 @@ public interface TemplateAuthServiceControllerApi extends TemplateAuthServiceApi
 
 ## NullSecurityProvider
 
-Tag: `#know-how:null-security-provider`
+Tag: `#know-how:disable-ssl-certificate-validation`
 
 In a development environment we generally do not use real certificates. That is why SSL connections can not be established. We receive an exception like this: 
 
