@@ -23,6 +23,8 @@ Table of Content
   * [1.16 JsonSerializer](#116-jsonserializer)
 <!-- TOC -->
 
+For further details of the `spvitamin` package please visit my [blog on software development](https://github.com/nagypet/articles/wiki).
+
 ## 1.1 Naming conventions
 
 - Microservices names are written with lowercase letters separated by a dash.
