@@ -67,7 +67,7 @@ The `spvitamin-spring-data` is a collection of helper classes that make the usag
 
 The configuration of the EntityManager and TransactionManager are in the DemoDbConfig class.
 
-```
+```java
 @Configuration
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = DemoDbConfig.PACKAGES,
@@ -150,7 +150,7 @@ public class DemoDbConfig
 - (5) Remove the `@Primary` annotation in the second database configuration.
 - (6) DynamicDatasource is used.
 
-application.yaml:
+`application.yaml`:
 
 ```yaml
 datasource:
