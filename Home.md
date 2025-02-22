@@ -285,7 +285,7 @@ This will create the following log entry.
 `spvitamin-json-time` package:
 - OffsetDateTimeUtils
 
-[Continue reading...](The-pwdtool)
+[Continue reading...](Type-helpers)
 
 
 ## 1.19 Using OffsetDateTime wherever possible
