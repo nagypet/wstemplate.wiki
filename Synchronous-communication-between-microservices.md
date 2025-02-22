@@ -89,6 +89,57 @@ public class UserServiceImpl implements UserService
 
 The `SimpleFeignClientBuilder` automatically handles the error decoder, the logger, and the propagation of the traceId in the traceparent header through the `TracingFeignInterceptor` class.
 
+```java
+public class SimpleFeignClientBuilder
+{
+    private final Feign.Builder builder;
+    private final RequestInterceptorAdapter requestInterceptorAdapter = new RequestInterceptorAdapter();
+
+    public static SimpleFeignClientBuilder newInstance()
+    {
+        return new SimpleFeignClientBuilder();
+    }
+
+
+    public SimpleFeignClientBuilder()
+    {
+        // Adding the TracingFeignInterceptor
+        this.requestInterceptorAdapter.addInterceptor(new TracingFeignInterceptor());
+
+        ObjectMapper objectMapper = SpringContext.getBean(ObjectMapper.class);
+        FeignProperties feignProperties = SysConfig.getFeignProperties();
+        this.builder = Feign.builder()
+                .contract(new SpringMvcContract())
+                .requestInterceptor(this.requestInterceptorAdapter)
+                .decoder(new JacksonDecoder(objectMapper))
+                .encoder(new JacksonEncoder(objectMapper))
+                .retryer(new Retryer.Default(feignProperties.getRetry().getPeriod(), feignProperties.getRetry().getMaxPeriod(), feignProperties.getRetry().getMaxAttempts()))
+                .logger(new Slf4jLogger(getClass()))
+                .logLevel(getLevel(feignProperties.getLoggerLevel()))
+                .errorDecoder(new RestExceptionResponseDecoder());
+    }
+
+
+    private static Logger.Level getLevel(String level)
+    {
+        return Logger.Level.valueOf(level.toUpperCase());
+    }
+
+
+    public SimpleFeignClientBuilder requestInterceptor(RequestInterceptor requestInterceptor)
+    {
+        this.requestInterceptorAdapter.addInterceptor(requestInterceptor);
+        return this;
+    }
+
+
+    public <T> T build(Class<T> apiType, String url)
+    {
+        return this.builder.target(apiType, url);
+    }
+}
+```
+
 The `ForwardingAuthRequestInterceptor` forwards the bearer token to the called microservice.
 
 The parameters of the Feign client can be specified partly under the `spring.cloud.openfeign` keys and partly under the `feign` keys. I have consolidated these under the `spvitamin.feign` key. This allows us to specify all the relevant parameters in one place, which are then considered by the SimpleFeignClientBuilder.

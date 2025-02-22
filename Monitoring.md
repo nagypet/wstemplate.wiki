@@ -1,3 +1,5 @@
+**Dependencies**: `spvitamin-spring-server`.
+
 ## Improved database health indicator
 
 The health endpoint is invoked every 5 to 15 seconds, depending on the Prometheus configuration. Spring Boot provides a built-in database health indicator, but it is not entirely reliable and can be improved. The issue arises when the database becomes unavailable. Typically, we configure a 90-second socket timeout, whereas Prometheus expects a response within just 5 seconds. Consequently, when the database disconnects, the health indicator fails to return data, resulting in a gap in the graph.

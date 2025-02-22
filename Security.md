@@ -1,3 +1,5 @@
+**Dependencies**: `spvitamin-spring-security`.
+
 In our applications, we manage permissions based on user account roles. The `spvitamin` library provides a flexible implementation that allows us to handle this comprehensively.
 
 The approach consists of the following steps:

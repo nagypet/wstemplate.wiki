@@ -1,3 +1,5 @@
+**Dependencies**: `spvitamin-spring-data`.
+
 ## General rules
 
 - Each table has a **primary key** of type `bigint`. We do not use composite primary keys or real-world objects as primary keys. This greatly simplifies the establishment of relationships between tables and makes the Hibernate implementation more straightforward.

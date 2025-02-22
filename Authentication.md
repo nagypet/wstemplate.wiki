@@ -1,6 +1,6 @@
-To ensure authentication functions properly, our application must implement the `AuthApi` interface. The `JwtTokenProvider` class generates a token in the form of an `AuthorizationToken` object.
+**Dependencies**: `spvitamin-spring-security`, `spvitamin-spring-security-ldap`.  
 
-Dependencies: `spvitamin-spring-security`, `spvitamin-spring-security-ldap`.  
+To ensure authentication functions properly, our application must implement the `AuthApi` interface. The `JwtTokenProvider` class generates a token in the form of an `AuthorizationToken` object.
 
 This sample shows how to create a token by the application itself. Of course here any kind of authentication provider could be used. 
 

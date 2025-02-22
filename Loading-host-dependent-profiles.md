@@ -1,6 +1,6 @@
-Sometimes  configurations depend on the host where the application is running. The `SpvitaminApplication` can load additional profiles depending on the host.
+**Dependencies**: `spvitamin-spring-general`.
 
-Dependencies: `spvitamin-spring-general`.
+Sometimes  configurations depend on the host where the application is running. The `SpvitaminApplication` can load additional profiles depending on the host.
 
 First use the `SpvitaminApplication` instead of `SpringApplication`.
 

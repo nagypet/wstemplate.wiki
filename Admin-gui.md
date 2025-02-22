@@ -1,3 +1,5 @@
+**Dependencies**: `spvitamin-spring-general`.
+
 To easily determine whether a service is running and, if so, which version it is using, the spvitamin package includes an admin GUI. This interface is typically accessible at the service's domain address, but the access path can be configured as needed.
 
 ![](docs/images/06_admin_gui.jpg)
