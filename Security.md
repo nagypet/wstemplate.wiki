@@ -21,6 +21,8 @@ Let’s see how this works in practice.
 
 ## Local user accounts
 
+Tag: `#know-how:local-user-accounts`
+
 For administrative purposes, it is often a simple solution to define an admin-role user as a local user. This ensures that, regardless of external dependencies, we will always be able to log into the application with this user.
 
 As a first step, import the `spvitamin-spring-security` package. 
@@ -37,6 +39,8 @@ With the above settings we have created 2 local accounts with names `admin` and 
 
 ## Role mapping
 
+Tag: `#know-how:role-mapping`
+
 ```yaml
 roles:
   ROLE_ADMIN:
@@ -51,6 +55,8 @@ roles:
 With the above definition we have defined two roles: `ROLE_ADMIN` and `ROLE_USER`. The `ROLE_ADMIN` is assigned to the `admin` user, to the AD group `my-application-admin-group`, and we have defined that the `ROLE_ADMIN` includes the `ROLE_USER`, which means the `ROLE_ADMIN` is a superset of the `ROLE_USER`.
 
 ## Mapping permissions to roles
+
+Tag: `#know-how:mapping-permissions-to-roles`
 
 ```yaml
 rolemap:
@@ -69,6 +75,8 @@ rolemap:
 With the above definitions we have completely configured our security implementation.
 
 ## Configuring the LDAP
+
+Tag: `#know-how:ldap`
 
 Put this block into your application.yml
 
@@ -166,6 +174,8 @@ public interface TemplateAuthServiceControllerApi extends TemplateAuthServiceApi
 ```
 
 ## NullSecurityProvider
+
+Tag: `#know-how:null-security-provider`
 
 In a development environment we generally do not use real certificates. That is why SSL connections can not be established. We receive an exception like this: 
 

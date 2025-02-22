@@ -2,6 +2,8 @@ In a system consisting of many microservices, keeping the versions of third-part
 
 With this file, we can define component versions in a single place.
 
+Tag: `#know-how:version-catalog`
+
 ```
 [versions]
 aspectj = '1.9.22.1'
