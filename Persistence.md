@@ -46,7 +46,7 @@ There may be more than one database in the application. We recommend the followi
 
 ## Dependencies
 
-```
+```groovy
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.retry:spring-retry'
