@@ -28,6 +28,7 @@ Table of Content
   * [2.3 Type Helpers](#23-type-helpers)
   * [2.4 Using OffsetDateTime wherever possible](#24-using-offsetdatetime-wherever-possible)
   * [2.5 Accessing Spring-Managed Beans from Outside](#25-accessing-spring-managed-beans-from-outside)
+  * [2.6 Backend-Frontend communication](#26-backend-frontend-communication)
 <!-- TOC -->
 
 For further details of the `spvitamin` package please visit
@@ -374,3 +375,11 @@ In a POJO, where the Spring DI doesn't work, we can use the `SpringContext` clas
 ```java
 AuthorizationService authorizationService = SpringContext.getBean(AuthorizationService.class);
 ```
+
+## 2.6 Backend-Frontend communication
+
+See [Ngface](https://github.com/nagypet/ngface).
+
+Working demos:
+- https://ngface.perit.hu/
+- https://demo.microdms.com/ (https://microdms.com)
