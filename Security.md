@@ -1,5 +1,16 @@
 **Dependencies**: `spvitamin-spring-security`.
 
+Contents:
+<!-- TOC -->
+  * [Local user accounts](#local-user-accounts)
+  * [Role mapping](#role-mapping)
+  * [Mapping permissions to roles](#mapping-permissions-to-roles)
+  * [Configuring the LDAP](#configuring-the-ldap)
+  * [WebSecurityConfig](#websecurityconfig)
+  * [NullSecurityProvider](#nullsecurityprovider)
+<!-- TOC -->
+
+
 In our applications, we manage permissions based on user account roles. The `spvitamin` library provides a flexible implementation that allows us to handle this comprehensively.
 
 The approach consists of the following steps:
@@ -9,15 +20,6 @@ The approach consists of the following steps:
 - **Defining role-based permissions**, allowing us to control access at the endpoint level.
 
 Let’s see how this works in practice.
-
-<!-- TOC -->
-  * [Local user accounts](#local-user-accounts)
-  * [Role mapping](#role-mapping)
-  * [Mapping permissions to roles](#mapping-permissions-to-roles)
-  * [Configuring the LDAP](#configuring-the-ldap)
-  * [WebSecurityConfig](#websecurityconfig)
-  * [NullSecurityProvider](#nullsecurityprovider)
-<!-- TOC -->
 
 ## Local user accounts
 

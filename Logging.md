@@ -1,5 +1,6 @@
 **Dependencies**: `spvitamin-spring-logging`.
 
+Contents:
 <!-- TOC -->
   * [Endpoint-level logging with `@LoggedRestMethod`](#endpoint-level-logging-with-loggedrestmethod)
   * [StackTracer](#stacktracer)
