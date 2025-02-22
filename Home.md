@@ -21,6 +21,9 @@ Table of Content
   * [1.14 Loading host-dependent profiles](#114-loading-host-dependent-profiles)
   * [1.15 The pwdtool](#115-the-pwdtool)
   * [1.16 JsonSerializer](#116-jsonserializer)
+  * [1.17 Took](#117-took)
+  * [1.18 Type Helpers](#118-type-helpers)
+  * [1.19 Using OffsetDateTime wherever possible](#119-using-offsetdatetime-wherever-possible)
 <!-- TOC -->
 
 For further details of the `spvitamin` package please visit my [blog on software development](https://github.com/nagypet/articles/wiki).
@@ -250,3 +253,56 @@ MyClass myClass = JSonSerializer.fromJson(myClassInJson, MyClass.class);
 ```
 
 Use it everywhere instead of the plain `ObjectMapper`.
+
+## 1.17 Took
+
+To print the execution time of a method we can use the Took class.
+
+```java
+void myFunction()
+{
+    try (Took took = new Took())
+    {
+      ...
+    }
+}
+```
+
+This will create the following log entry.
+```
+2025-02-21 06:10:15.900 [67b80ab7a9392d735ffdf91096850c00] DEBUG --- [nio-8488-exec-1] h.p.s.c.t.Took                 137 : h.p.m.r.DocumentController.createDocument() took 17 ms. Start time: 2025-02-21 06:10:15.882, end time: 2025-02-21 06:10:15.899 
+```
+
+## 1.18 Type Helpers
+
+`spvitamin-core` package:
+
+- ListUtils
+- LocalDateTimeUtils
+- LongUtils
+- MapUtils
+
+`spvitamin-json-time` package:
+- OffsetDateTimeUtils
+
+[Continue reading...](The-pwdtool)
+
+
+## 1.19 Using OffsetDateTime wherever possible
+
+When it comes to handling date and time, the primary data type that should come to mind is `OffsetDateTime`. Whether it's data exchange between the backend and frontend or communication between backends, always use `OffsetDateTime`.
+
+Why?
+- It includes the time zone offset, making the timestamp unambiguous.
+- It can easily be read in local time as well.
+
+Example:
+`2025-02-21T06:10:15.900+0200`
+
+The second-best option is `ZonedDateTime`, which, in addition to the offset, also contains the time zone name. However, in most cases, we don’t need this level of detail.
+
+I once worked on a large project where the task was to implement an online credit transfer system. The system also supported scheduled transfers, allowing customers to specify the exact time when the transfer should be executed.
+
+A lot of errors occurred because the frontend returned the desired execution time using the `LocalDateTime` data type. Naturally, it makes a huge difference if someone is sitting in Honolulu and enters, for example, 2025-02-**22** 09:11:00, because if the European server executes the transfer at that local European time, this would mean in Honolulu 2025-02-**21** 22:11:00.
+
+As a result, the transfer would be executed a **whole day earlier** than the Hawaiian user intended.

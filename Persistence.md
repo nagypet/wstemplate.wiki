@@ -1,5 +1,23 @@
 **Dependencies**: `spvitamin-spring-data`.
 
+Contents:
+<!-- TOC -->
+  * [General rules](#general-rules)
+  * [Guidelines for Java Implementation](#guidelines-for-java-implementation)
+  * [Package structure](#package-structure)
+  * [Dependencies](#dependencies)
+  * [Connecting to the database](#connecting-to-the-database)
+  * [Retryer](#retryer)
+  * [Liquibase](#liquibase)
+  * [Auditing](#auditing)
+  * [Optimistic locking](#optimistic-locking)
+  * [Pessimistic locking](#pessimistic-locking)
+  * [No locking](#no-locking)
+  * [Best practices](#best-practices)
+    * [Entity services](#entity-services)
+    * [Use updaters instead of select, update and save](#use-updaters-instead-of-select-update-and-save)
+<!-- TOC -->
+
 ## General rules
 
 - Each table has a **primary key** of type `bigint`. We do not use composite primary keys or real-world objects as primary keys. This greatly simplifies the establishment of relationships between tables and makes the Hibernate implementation more straightforward.

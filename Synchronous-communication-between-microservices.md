@@ -1,4 +1,10 @@
-**For synchronous communication between microservices, we use REST. On the provider side, we use RestController, while on the consumer side, we utilise a Feign client. To ensure consistent synchronisation between the two, the functionality is defined in an interface, which is then extended by both the RestController and the Feign client. This approach allows the Java compiler to alert us in case of any changes.**
+<!-- TOC -->
+  * [Api](#api)
+  * [Feign client](#feign-client)
+  * [Using the Feign client within the consumer](#using-the-feign-client-within-the-consumer)
+<!-- TOC -->
+
+For synchronous communication between microservices, we use REST. On the provider side, we use RestController, while on the consumer side, we utilise a Feign client. To ensure consistent synchronisation between the two, the functionality is defined in an interface, which is then extended by both the RestController and the Feign client. This approach allows the Java compiler to alert us in case of any changes.
 
 ![](docs/images/01_providers_consumers.jpg)
 
@@ -154,3 +160,27 @@ spvitamin:
       period: 500
 ```
 
+## ResponseEntityUtils
+
+**Dependencies**: `spvitamin-spring-general`.
+
+To get the body easily from a `ResponseEntity`, we can use the `ResponseEntityUtils` class like this:
+
+```java
+ResponseClass = ResponseEntityUtils.get(responseEntity);
+```
+
+```java
+public final class ResponseEntityUtils
+{
+    public static <T> T get(ResponseEntity<T> responseEntity)
+    {
+        if (responseEntity != null && responseEntity.hasBody())
+        {
+            return responseEntity.getBody();
+        }
+
+        throw new IllegalStateException("Invalid http response!");
+    }
+}
+```
