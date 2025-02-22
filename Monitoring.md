@@ -189,7 +189,7 @@ What the /actuator/health endpoint returns:
 
 ## Performance metrics
 
-Dependencies: `spvitamin-spring-server`.
+**Dependencies**: `spvitamin-spring-server`.
 
 We often want to monitor the performance of a specific endpoint in Grafana. For this, we primarily need two key metrics:
 
