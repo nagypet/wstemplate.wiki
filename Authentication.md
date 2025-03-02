@@ -35,7 +35,7 @@ Additional providers can be easily integrated.
 - **OAuth2 endpoint**: `/api/spvitamin/oauth2/authorization?provider=microsoft`
     - This acts as a proxy, forwarding the frontend's request to initiate the authentication flow.
 - **Authenticate endpoint**: `/api/spvitamin/authenticate`
-    - This endpoint generates an `AuthorizationToken` object, which is **independent of the underlying authentication mechanism**. Please see `hu.perit.spvitamin.spring.security.auth.AuthorizationService#getAuthenticatedUser` for how the different prncipals will be converted to `AuthorizationToken`.
+    - This endpoint generates an `AuthorizationToken` object, which is **independent of the underlying authentication mechanism**. Please see `hu.perit.spvitamin.spring.security.auth.AuthorizationService#getAuthenticatedUser` for how the different principals will be converted to `AuthorizationToken`.
     - It can be invoked in the following ways:
         - **Without authentication**: It checks whether the session is authenticated using any method.
         - **With Basic authentication**: It attempts to authenticate the user against the local user database or LDAP.
