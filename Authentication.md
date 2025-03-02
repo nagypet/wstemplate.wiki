@@ -1,13 +1,183 @@
-**Dependencies**: `spvitamin-spring-security`, `spvitamin-spring-security-ldap`.  
+**Dependencies**: `spvitamin-spring-security`, `spvitamin-spring-security-ldap`, `spvitamin-spring-security-oauth2`.
 
-To ensure authentication functions properly, our application must implement the `AuthApi` interface. The `JwtTokenProvider` class generates a token in the form of an `AuthorizationToken` object.
+Contents:
+<!-- TOC -->
+  * [Overview](#overview)
+    * [Required Components for Operation](#required-components-for-operation)
+  * [Frontend](#frontend)
+  * [Backend](#backend)
+    * [Username/password authentication](#usernamepassword-authentication)
+    * [OAuth2 authentication](#oauth2-authentication)
+  * [Setting up the providers](#setting-up-the-providers)
+    * [Proxy conf for Angular](#proxy-conf-for-angular)
+<!-- TOC -->
 
-This sample shows how to create a token by the application itself. Of course here any kind of authentication provider could be used. 
+## Overview
+
+`spvitamin` introduces an **additional abstraction layer on top of Spring Boot to completely decouple frontend-backend
+interaction** from different authentication methods during the authentication process.
+
+It supports **username/password-based authentication**, either with a local user or an LDAP user, as well as OAuth2
+providers, including:
+
+- **Microsoft Entra**
+- **Google**
+- **Facebook**
+- **Keycloak**
+
+Additional providers can be easily integrated.
+
+### Required Components for Operation
+
+- The **authentication-repository** endpoint: `/api/spvitamin/authentication-repository`
+    - Returns the available authentication methods.
+- **OAuth2 endpoint**: `/api/spvitamin/oauth2/authorization?provider=microsoft`
+    - This acts as a proxy, forwarding the frontend's request to initiate the authentication flow.
+- **Authenticate endpoint**: `/api/spvitamin/authenticate`
+    - This endpoint generates an `AuthorizationToken` object, which is **independent of the underlying authentication
+      mechanism**.
+    - It can be invoked in the following ways:
+        - **Without authentication**: It checks whether the session is authenticated using any method.
+        - **With Basic authentication**: It attempts to authenticate the user against the local user database or LDAP.
+        - **With a Bearer token**: It extends the validity of the token.
+
+## Frontend
+
+This endpoint is configured by the `spvitamin-spring-security` package. It can be called without authentication and
+returnes a Json structure as follows:
+
+```json
+{
+  "authenticationTypes": [
+    {
+      "type": "oauth2",
+      "label": "Facebook",
+      "provider": "facebook"
+    },
+    {
+      "type": "oauth2",
+      "label": "Google",
+      "provider": "google"
+    },
+    {
+      "type": "oauth2",
+      "label": "Microsoft Entra",
+      "provider": "microsoft"
+    },
+    {
+      "type": "basic",
+      "label": "Username/Password",
+      "provider": null
+    }
+  ]
+}
+```
+
+The frontend may use this information to display the list of available authentication methods.
+
+![](docs/images/09_auth_methods.jpg)
+
+If the user chooses Username/Password, then the frontend displays the fields for entering the data and calls the
+`/api/spvitamin/authenticate` endpoint with basic authentication.
+
+![](docs/images/09_username_password.jpg)
+
+In all the other cases the frontend calls the `/api/spvitamin/oauth2/authorization?provider=microsoft` endpoint with the
+chosen provider.
+
+```html
+
+<ngface-form [formdata]="formData" (keyup)="onKeyPress($event)">
+    @if (!selectedAuthenticationType) {
+    @for (type of this.authenticationTypes; track type) {
+    <button class="ngface-button" mat-raised-button color="primary" (click)="onAuthenticationSelect(type)">{{ type.label
+        }}
+    </button>
+    }
+    <div responsiveClass="ngface-dialog-actions">
+        <ngface-button [formdata]="formData" widgetid="button-cancel" (click)="onCancel()"/>
+    </div>
+    } @else if (selectedAuthenticationType.type === 'basic') {
+    <!-- Basic auth -->
+    <ngface-text-input [formdata]="formData" [focused]=true widgetid="username"/>
+    <ngface-text-input [formdata]="formData" widgetid="password"/>
+    <div responsiveClass="logon-error">{{ errorText }}</div>
+    <div responsiveClass="ngface-dialog-actions">
+        <ngface-button [formdata]="formData" widgetid="button-login" (click)="onLogin()"/>
+        <ngface-button [formdata]="formData" widgetid="button-cancel" (click)="onCancel()"/>
+    </div>
+    } @else {
+    <p>Signing you in...</p>
+    <div responsiveClass="ngface-dialog-actions">
+        <ngface-button [formdata]="formData" widgetid="button-cancel" (click)="onCancel()"/>
+    </div>
+    }
+</ngface-form>
+```
+
+Calling the `/api/spvitamin/authenticate` endpoint with Basic Authentication.
+
+```typescript
+onLogin()
+{
+	this.formGroup.markAllAsTouched();
+	if (!this.formGroup.valid)
+	{
+		console.warn('Data is invalid!');
+	}
+	else
+	{
+		const submitData = this.getSubmitData();
+		const userName = (submitData['username'] as Ngface.TextInput.Data).value!;
+		const password = (submitData['password'] as Ngface.TextInput.Data).value!;
+
+		this.authService.login(userName, password).subscribe(data =>
+		{
+			this.router.navigateByUrl(this.returnUrl);
+		}, error =>
+		{
+			this.errorText = 'Invalid username or password!';
+		});
+	}
+}
+```
+
+Please note that the `/api/spvitamin/oauth2/authorization` endpoint is not called with the **HttpClient** because the
+OAuth2 authentication flow requires a **full-page redirect** to the provider's authorization endpoint, which cannot be
+handled via an AJAX request.
+
+```typescript
+onAuthenticationSelect(type
+:
+AuthenticationType
+)
+{
+	console.log(`Selected authentication type: ${type.label}`);
+	this.selectedAuthenticationType = type;
+
+	if (type.type === 'oauth2')
+	{
+		window.location.href = `${environment.baseURL}/api/spvitamin/oauth2/authorization?provider=${type.provider}`;
+	}
+}
+```
+
+## Backend
+
+### Username/password authentication
+
+To ensure authentication functions properly, our application must implement the `AuthApi` interface. The
+`JwtTokenProvider` class generates a token in the form of an `AuthorizationToken` object.
+
+This sample shows how to create a token by the application itself. Of course here any kind of authentication provider
+could be used.
 
 ```java
+
 @RestController
 @RequiredArgsConstructor
-public class AuthController implements AuthApi {
+public class AuthController implements AuthApi
+{
 
     private final JwtTokenProvider tokenProvider;
     private final AuthorizationService authorizationService;
@@ -15,7 +185,8 @@ public class AuthController implements AuthApi {
 
     @Override
     @LoggedRestMethod(eventId = 1, subsystem = Constants.SUBSYSTEM_NAME)
-    public AuthorizationToken authenticateUsingGET(String traceId) {
+    public AuthorizationToken authenticateUsingGET(String traceId)
+    {
         AuthenticatedUser authenticatedUser = this.authorizationService.getAuthenticatedUser();
 
         return tokenProvider.generateToken(authenticatedUser.getUsername(),
@@ -43,6 +214,7 @@ After this we can use the /authenticate endpoint.
 The received token must be used in all subsequent request for authentication.
 
 The token contains the following information:
+
 ```json
 {
   "sub": "admin",
@@ -63,4 +235,192 @@ The token contains the following information:
   ],
   "ldap": "Not an AD user"
 }
+```
+
+### OAuth2 authentication
+
+We will need the following dependencies: `spvitamin-spring-security-oauth2`,
+`org.springframework.boot:spring-boot-starter-oauth2-client`
+
+After this configure the providers in your `application.yml`.
+
+```yaml
+security:
+  oauth2:
+    providers:
+      microsoft:
+        display-name: Microsoft Entra
+        #issuer-uri: https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/v2.0
+        client-id: 48de203b-3973-4e90-875c-d78b27beb2e2
+        client-secret: <secret>
+        scopes:
+          - openid
+          - profile
+          - email
+      google:
+        display-name: Google
+        issuer-uri: https://accounts.google.com
+        client-id: 370433189497-92a3d8tmj779ql49k4amsmde1gd49fg7.apps.googleusercontent.com
+        client-secret: <secret>
+        scopes:
+          - openid
+          - profile
+          - email
+      facebook:
+        display-name: Facebook
+        client-id: 950011440533819
+        client-secret: <secret>
+        scopes:
+          - public_profile
+          - email
+```
+
+Some provider supports the `.well-known` endpoints which returns the URLs for processing the authentication flow.
+
+`https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/v2.0/.well-known/openid-configuration
+`
+
+```json
+{
+  "token_endpoint": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/oauth2/v2.0/token",
+  "token_endpoint_auth_methods_supported": [
+    "client_secret_post",
+    "private_key_jwt",
+    "client_secret_basic"
+  ],
+  "jwks_uri": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/discovery/v2.0/keys",
+  "response_modes_supported": [
+    "query",
+    "fragment",
+    "form_post"
+  ],
+  "subject_types_supported": [
+    "pairwise"
+  ],
+  "id_token_signing_alg_values_supported": [
+    "RS256"
+  ],
+  "response_types_supported": [
+    "code",
+    "id_token",
+    "code id_token",
+    "id_token token"
+  ],
+  "scopes_supported": [
+    "openid",
+    "profile",
+    "email",
+    "offline_access"
+  ],
+  "issuer": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/v2.0",
+  "request_uri_parameter_supported": false,
+  "userinfo_endpoint": "https://graph.microsoft.com/oidc/userinfo",
+  "authorization_endpoint": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/oauth2/v2.0/authorize",
+  "device_authorization_endpoint": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/oauth2/v2.0/devicecode",
+  "http_logout_supported": true,
+  "frontchannel_logout_supported": true,
+  "end_session_endpoint": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/oauth2/v2.0/logout",
+  "claims_supported": [
+    "sub",
+    "iss",
+    "cloud_instance_name",
+    "cloud_instance_host_name",
+    "cloud_graph_host_name",
+    "msgraph_host",
+    "aud",
+    "exp",
+    "iat",
+    "auth_time",
+    "acr",
+    "nonce",
+    "preferred_username",
+    "name",
+    "tid",
+    "ver",
+    "at_hash",
+    "c_hash",
+    "email"
+  ],
+  "kerberos_endpoint": "https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/kerberos",
+  "tenant_region_scope": "EU",
+  "cloud_instance_name": "microsoftonline.com",
+  "cloud_graph_host_name": "graph.windows.net",
+  "msgraph_host": "graph.microsoft.com",
+  "rbac_url": "https://pas.windows.net"
+}
+```
+
+If this is the case, we only need to specify the `issuer-uri` endpoint, everything else will be filled out by calling
+the above endpoint.
+
+If the provider doesn't support this endpoint, we have to manually configure the endpoints. This can be found in this
+file:
+
+`application-spvitamin-defaults.yml`
+
+```yaml
+security:
+  oauth2:
+    well-known-endpoints:
+      microsoft:
+        authorization-uri: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+        token-uri: https://login.microsoftonline.com/common/oauth2/v2.0/token
+        jwk-set-uri: https://login.microsoftonline.com/common/discovery/v2.0/keys
+        user-info-uri: https://graph.microsoft.com/oidc/userinfo
+        user-name-attribute-name: sub
+      facebook:
+        authorization-uri: https://www.facebook.com/v12.0/dialog/oauth
+        token-uri: https://graph.facebook.com/v12.0/oauth/access_token
+        user-info-uri: https://graph.facebook.com/me?fields=id,name,email,picture
+        user-name-attribute-name: id
+```
+
+The classes `AuthenticatedUserFactoryForDefaultOAuth2User` and `AuthenticatedUserFactoryForOidcUser` transform instances
+of `OidcUser` and `DefaultOAuth2User` into a standard `AuthenticatedUser` so that in further parts of the application we
+do not have to take care at all, how the authentication was fulfilled.
+
+## Setting up the providers
+
+To enable authentication with Facebook, Google, and Microsoft, you need to create an application in each provider's
+developer portal and retrieve an App ID (Client ID) and App Secret.
+
+| Provider  | Developer Portal         | Required Credentials     |
+|-----------|--------------------------|--------------------------|
+| Facebook  | developers.facebook.com  | App ID, App Secret       |
+| Google    | console.cloud.google.com | Client ID, Client Secret |
+| Microsoft | entra.microsoft.com      | Client ID, Client Secret |
+
+Each provider requires setting up a **redirect URI** that matches your backend’s authentication flow. After configuring, you can use these credentials in your OAuth2 setup.
+
+On Microsoft we can setup more Redirect URIs, which is good for development purposes. We can even setup a Redirect URI for use when serving the application by ng on the port 4200.
+
+Microsoft
+![](docs/images/08_oauth2_microsoft.jpg)
+Google
+![](docs/images/08_oauth2_google.png)
+Facebook
+![](docs/images/08_oauth2_facebook.png)
+
+### Proxy conf for Angular
+
+```typescript
+const PROXY_CONFIG = [
+  {
+    context: [
+      "/backend"
+    ],
+    target: "http://192.168.128.150:8410",
+    secure: false,
+    pathRewrite: {"^/backend": ""}
+  },
+  {
+    context: [
+      "/oauth2", "/login"
+    ],
+    target: "http://192.168.128.150:8410",
+    secure: false
+  }
+]
+
+module.exports = PROXY_CONFIG;
 ```
