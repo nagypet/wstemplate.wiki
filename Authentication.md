@@ -8,6 +8,7 @@ Contents:
   * [Backend](#backend)
     * [Username/password authentication](#usernamepassword-authentication)
     * [OAuth2 authentication](#oauth2-authentication)
+    * [WebSecurityConfig](#websecurityconfig)
   * [Setting up the providers](#setting-up-the-providers)
     * [Proxy conf for Angular](#proxy-conf-for-angular)
 <!-- TOC -->
@@ -147,10 +148,7 @@ OAuth2 authentication flow requires a **full-page redirect** to the provider's a
 handled via an AJAX request.
 
 ```typescript
-onAuthenticationSelect(type
-:
-AuthenticationType
-)
+onAuthenticationSelect(type: AuthenticationType)
 {
 	console.log(`Selected authentication type: ${type.label}`);
 	this.selectedAuthenticationType = type;
@@ -378,6 +376,47 @@ security:
 The classes `AuthenticatedUserFactoryForDefaultOAuth2User` and `AuthenticatedUserFactoryForOidcUser` transform instances
 of `OidcUser` and `DefaultOAuth2User` into a standard `AuthenticatedUser` so that in further parts of the application we
 do not have to take care at all, how the authentication was fulfilled.
+
+### WebSecurityConfig
+
+Extending the `WebSecurityConfig` to use with OAuth2.
+
+```java
+@Configuration
+@EnableWebSecurity
+public class WebSecurityConfig
+{
+    @Bean
+    @Order(1)
+    public SecurityFilterChain configureOAuth2Login(HttpSecurity http) throws Exception
+    {
+        SimpleHttpSecurityBuilder.newInstance(http)
+                .scope(
+                        "/login/**",
+                        "/oauth2/authorization/*")
+                .and()
+                .oauth2Login(Customizer.withDefaults());
+
+        return http.build();
+    }
+
+
+    @Bean
+    @Order(2)
+    public SecurityFilterChain configureAuthenticateEndpoint(HttpSecurity http) throws Exception
+    {
+        ...
+    }
+
+
+    @Bean
+    @Order(3)
+    public SecurityFilterChain configureTokenSecuredEndpoints(HttpSecurity http) throws Exception
+    {
+        ...
+    }
+}
+```
 
 ## Setting up the providers
 
