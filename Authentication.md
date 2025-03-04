@@ -6,6 +6,9 @@ Contents:
     * [Required components for operation](#required-components-for-operation)
     * [How it works](#how-it-works)
   * [Frontend](#frontend)
+    * [LoginComponent](#logincomponent)
+    * [AuthService](#authservice)
+    * [AppComponent](#appcomponent)
   * [Backend](#backend)
     * [Username/password authentication](#usernamepassword-authentication)
     * [OAuth2 authentication](#oauth2-authentication)
@@ -102,6 +105,8 @@ If the user chooses Username/Password, then the frontend displays the fields for
 In all the other cases the frontend calls the `/api/spvitamin/oauth2/authorization?provider=microsoft` endpoint with the
 chosen provider.
 
+### LoginComponent
+
 ```html
 
 <ngface-form [formdata]="formData" (keyup)="onKeyPress($event)">
@@ -172,6 +177,232 @@ onAuthenticationSelect(type: AuthenticationType)
 	if (type.type === 'oauth2')
 	{
 		window.location.href = `${environment.baseURL}/api/spvitamin/oauth2/authorization?provider=${type.provider}`;
+	}
+}
+```
+
+### AuthService
+```typescript
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthService
+{
+  private loginSubject$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+  get isLoggedIn(): boolean
+  {
+    return this.loginSubject$.value;
+  }
+  public loggedIn$ = this.loginSubject$.asObservable();
+
+  constructor(private httpClient: HttpClient,
+              private cookieService: CookieService,
+              private toastrService: ToastrService
+  )
+  {
+    this.checkToken();
+  }
+
+
+  /**
+   * This checks if the session is already authenticated
+   */
+  getProfile(): Observable<AuthToken>
+  {
+    return new Observable<AuthToken>(observer =>
+    {
+      this.httpClient.get<AuthToken>(`${environment.baseURL}/api/spvitamin/authenticate`).subscribe(token =>
+      {
+        // OK
+        this.loginSuccess(token);
+        observer.next(token);
+      }, error =>
+      {
+        // error
+        this.loginSubject$.next(false);
+        observer.error(error);
+      });
+    });
+  }
+
+
+  /**
+   * Calling auth with basic header to retrieve token
+   * @param username
+   * @param password
+   */
+  login(username: string, password: string): Observable<AuthToken>
+  {
+    return new Observable<AuthToken>(observer =>
+    {
+      let headers = new HttpHeaders();
+      // Accended characters fix
+      headers = headers.append('Authorization', 'Basic ' + btoa(unescape(encodeURIComponent(username + ':' + password))));
+      this.httpClient.get<AuthToken>(`${environment.baseURL}/api/spvitamin/authenticate`, {headers}).subscribe(token =>
+      {
+        // OK
+        this.loginSuccess(token);
+        observer.next(token);
+      }, error =>
+      {
+        // error
+        this.logout();
+        observer.error(error);
+      });
+    });
+  }
+
+  /**
+   * logout
+   */
+  logout(withWarning?: boolean): void
+  {
+    console.log('logout');
+
+    if (this.getToken())
+    {
+      if (withWarning)
+      {
+        this.toastrService.warning('Please login again!', 'Session expired!');
+      }
+      this.httpClient.post(`${environment.baseURL}/api/spvitamin/logout`, {}).subscribe(res =>
+      {
+        console.log(res);
+        this.loginSubject$.next(false);
+      });
+    }
+    this.cleanUpSessionStorage();
+  }
+
+  private cleanUpSessionStorage(): void
+  {
+    sessionStorage.removeItem('token');
+    this.cookieService.deleteAll();
+  }
+
+  /**
+   * Handle authorization errors from error interceptor
+   * @param error
+   */
+  handleAuthError(error: HttpErrorResponse): void
+  {
+    this.logout();
+  }
+
+  renewToken(): void
+  {
+    const token = this.getToken();
+    if (!token)
+    {
+      return;
+    }
+
+    let headers = new HttpHeaders();
+    headers = headers.append('Authorization', 'Bearer ' + token.jwt);
+    this.httpClient.get<AuthToken>(`${environment.baseURL}/api/spvitamin/authenticate`, {headers}).subscribe(token =>
+    {
+      this.loginSuccess(token, false);
+    }, error =>
+    {
+      this.logout();
+    });
+  }
+
+  private loginSuccess(token: AuthToken, withInfo: boolean = true): void
+  {
+    console.log('loginSuccess');
+
+    sessionStorage.setItem('token', JSON.stringify(token));
+    if (token)
+    {
+      const tokenValidSeconds = this.getTokenValidSeconds(token);
+      const tokenValidMinutes = Math.round(tokenValidSeconds / 60);
+      console.log('time until expire', tokenValidSeconds);
+      if (withInfo)
+      {
+        this.toastrService.success(`Session validity: ${tokenValidMinutes} minutes`, `Welcome ${token.sub}`);
+      }
+    }
+    this.loginSubject$.next(true);
+  }
+
+
+  public checkToken(t?: AuthToken): AuthToken | undefined
+  {
+    const token = t ?? this.getToken();
+    if (!token)
+    {
+      this.logout(true);
+      return undefined;
+    }
+
+    const tokenValidSeconds = this.getTokenValidSeconds(token);
+    console.log('checkToken() sub: \'' + token.sub + '\' valid: ' + tokenValidSeconds + ' seconds');
+
+    if (tokenValidSeconds > 0)
+    {
+      this.loginSubject$.next(true);
+      return token;
+    }
+    else
+    {
+      this.logout(true);
+      return undefined;
+    }
+  }
+
+
+  public getTokenValidSeconds(token?: AuthToken): number
+  {
+    if (!token)
+    {
+      return 0;
+    }
+    return Math.round((new Date(token.exp).getTime() - new Date().getTime()) / 1000);
+  }
+
+
+  public getToken(): AuthToken | undefined
+  {
+    const tokenString = sessionStorage.getItem('token');
+    if (tokenString === null)
+    {
+      return undefined;
+    }
+    return JSON.parse(tokenString);
+  }
+
+
+  getUserName(): string
+  {
+    return this.getToken()?.sub ?? 'Anonymous';
+  }
+}
+```
+
+### AppComponent
+Checking if the session is authenticated in the `AppComponent`.
+```typescript
+@Component({
+	selector: 'app-root',
+	templateUrl: './app.component.html',
+	styleUrls: ['./app.component.scss'],
+	imports: [
+		LayoutComponent
+	],
+	standalone: true
+})
+export class AppComponent
+{
+	title = 'admingui';
+
+	constructor(private authService: AuthService)
+	{
+	}
+
+	ngOnInit(): void
+	{
+		this.authService.getProfile().subscribe();
 	}
 }
 ```
