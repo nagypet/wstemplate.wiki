@@ -520,6 +520,21 @@ security:
           - email
 ```
 
+The RedirectUri has this default value: `{baseUrl}/login/oauth2/code/{registrationId}`. If the server is running behind a reverse proxy this might have to be changed like this:
+
+```yaml
+security:
+  oauth2:
+    providers:
+      microsoft:
+        display-name: Microsoft Entra
+        redirect-uri: https://demo.microdms.com/login/oauth2/code/{registrationId}
+        client-id: ...
+        client-secret: ...
+```
+
+This is because in a K8s or Openshift cluster the server is running on HTTP using port 80. The standard Spring-Boot implementation replaces in such cases the {baseUrl} variable with http://demo.microdms.com. But for the outer word the service is accessible by https, that is why we have to overwrite the default.
+
 Some provider supports the `.well-known` endpoints which returns the URLs for processing the authentication flow.
 
 `https://login.microsoftonline.com/aaef3ba4-e05f-4282-a763-ad4698e5e531/v2.0/.well-known/openid-configuration
