@@ -3,7 +3,8 @@
 Contents:
 <!-- TOC -->
   * [Overview](#overview)
-    * [Required Components for Operation](#required-components-for-operation)
+    * [Required components for operation](#required-components-for-operation)
+    * [How it works](#how-it-works)
   * [Frontend](#frontend)
   * [Backend](#backend)
     * [Username/password authentication](#usernamepassword-authentication)
@@ -18,7 +19,7 @@ Contents:
 `spvitamin` introduces an **additional abstraction layer on top of Spring Boot to completely decouple frontend-backend
 interaction** from different authentication methods during the authentication process.
 
-It supports **username/password-based authentication**, either with a local user or an LDAP user, as well as OAuth2
+It supports **username/password-based authentication**, either with a local user or an LDAP user, as well as **OAuth2**
 providers, including:
 
 - **Microsoft Entra**
@@ -28,7 +29,7 @@ providers, including:
 
 Additional providers can be easily integrated.
 
-### Required Components for Operation
+### Required components for operation
 
 - The **authentication-repository** endpoint: `/api/spvitamin/authentication-repository`
     - Returns the available authentication methods.
@@ -41,7 +42,7 @@ Additional providers can be easily integrated.
 - **OAuth2 endpoint**: `/api/spvitamin/oauth2/authorization?provider=microsoft`
     - This acts as a proxy, forwarding the frontend's request to initiate the authentication flow.
 
-The basic operation is as follows:
+### How it works
 - Frontend calls the `/api/spvitamin/authentication-repository` endpoint to get the list of configured authentication methods.
 - If the user chooses Username/Password, then the frontend displays the fields for entering the data and calls the
   `/api/spvitamin/authenticate` endpoint with basic authentication. This returns immediatelly an `AuthorizationToken` if the credentials were correct.
@@ -55,7 +56,7 @@ The basic operation is as follows:
 As we can see, the authentication flow in **initiated by the backend** not by the frontend. This has many advantages:
 - None of the authentication parameter must be exposed to the frontend, everything is kept securely in the backend.
 - The frontend doesn't have to know anything about the underlying authentication mechanism. 
-- There is only one common oauth2 authorization endpoint in the backend. One can allow more than one frontend - which might be served on different URLs - to use this kind of authentication.
+- There is only one common oauth2 authorization endpoint in the backend. One can allow more than one frontend - which might be served on different URLs - to use this kind of authentication. Otherwise, one would have to register each and every Redirect URIs with the provider, if the provider allows more. 
 
 ## Frontend
 
