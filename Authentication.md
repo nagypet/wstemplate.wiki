@@ -32,18 +32,34 @@ Additional providers can be easily integrated.
 
 - The **authentication-repository** endpoint: `/api/spvitamin/authentication-repository`
     - Returns the available authentication methods.
-- **OAuth2 endpoint**: `/api/spvitamin/oauth2/authorization?provider=microsoft`
-    - This acts as a proxy, forwarding the frontend's request to initiate the authentication flow.
 - **Authenticate endpoint**: `/api/spvitamin/authenticate`
     - This endpoint generates an `AuthorizationToken` object, which is **independent of the underlying authentication mechanism**. Please see `hu.perit.spvitamin.spring.security.auth.AuthorizationService#getAuthenticatedUser` for how the different principals will be converted to `AuthorizationToken`.
     - It can be invoked in the following ways:
-        - **Without authentication**: It checks whether the session is authenticated using any method.
+        - **Without authentication**: To check whether the session is authenticated using any method.
         - **With Basic authentication**: It attempts to authenticate the user against the local user database or LDAP.
         - **With a Bearer token**: It extends the validity of the token.
+- **OAuth2 endpoint**: `/api/spvitamin/oauth2/authorization?provider=microsoft`
+    - This acts as a proxy, forwarding the frontend's request to initiate the authentication flow.
+
+The basic operation is as follows:
+- Frontend calls the `/api/spvitamin/authentication-repository` endpoint to get the list of configured authentication methods.
+- If the user chooses Username/Password, then the frontend displays the fields for entering the data and calls the
+  `/api/spvitamin/authenticate` endpoint with basic authentication. This returns immediatelly an `AuthorizationToken` if the credentials were correct.
+- In all the other cases the frontend calls the `/api/spvitamin/oauth2/authorization?provider=microsoft` endpoint with the
+  chosen provider.
+- The backend initiates the authentication flow.
+- The provider calls the `/login` endpoint in the backend and authenticates the session.
+- The backend redirects back to the site, which was provided as `referer` in the `/api/spvitamin/oauth2/authorization?provider=microsoft` request.
+- The frontend calls the `/api/spvitamin/authenticate` endpoint in the AppComponent to check if the session is authenticated and if so to get the token.
+
+As we can see, the authentication flow in **initiated by the backend** not by the frontend. This has many advantages:
+- None of the authentication parameter must be exposed to the frontend, everything is kept securely in the backend.
+- The frontend doesn't have to know anything about the underlying authentication mechanism. 
+- There is only one common oauth2 authorization endpoint in the backend. One can allow more than one frontend - which might be served on different URLs - to use this kind of authentication.
 
 ## Frontend
 
-This endpoint is configured by the `spvitamin-spring-security` package. It can be called without authentication and
+The `/api/spvitamin/authentication-repository` endpoint is configured by the `spvitamin-spring-security` package. It can be called without authentication and
 returnes a Json structure as follows:
 
 ```json
@@ -387,14 +403,14 @@ public class WebSecurityConfig
 {
     @Bean
     @Order(1)
-    public SecurityFilterChain configureOAuth2Login(HttpSecurity http) throws Exception
+    public SecurityFilterChain configureOAuth2Login(HttpSecurity http, CustomOAuth2SuccessHandler successHandler) throws Exception
     {
         SimpleHttpSecurityBuilder.newInstance(http)
                 .scope(
                         "/login/**",
                         "/oauth2/authorization/*")
                 .and()
-                .oauth2Login(Customizer.withDefaults());
+                .oauth2Login(i -> i.successHandler(successHandler));
 
         return http.build();
     }
