@@ -56,6 +56,8 @@ roles:
 
 With the above definition we have defined two roles: `ROLE_ADMIN` and `ROLE_USER`. The `ROLE_ADMIN` is assigned to the `admin` user, to the AD group `my-application-admin-group`, and we have defined that the `ROLE_ADMIN` includes the `ROLE_USER`, which means the `ROLE_ADMIN` is a superset of the `ROLE_USER`.
 
+Whenever a user is authenticated from AD or from an OAuth2 provider, and the user is not member of any group, the `ROLE_EMPTY` will be assigned to this user.
+
 ## Mapping permissions to roles
 
 Tag: `#know-how:mapping-permissions-to-roles`
