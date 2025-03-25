@@ -184,199 +184,205 @@ onAuthenticationSelect(type: AuthenticationType)
 ### AuthService
 ```typescript
 @Injectable({
-  providedIn: 'root'
+	providedIn: 'root'
 })
 export class AuthService
 {
-  private loginSubject$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
-  get isLoggedIn(): boolean
-  {
-    return this.loginSubject$.value;
-  }
-  public loggedIn$ = this.loginSubject$.asObservable();
+	private loginSubject$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+	get isLoggedIn(): boolean
+	{
+		return this.loginSubject$.value;
+	}
+	public loggedIn$ = this.loginSubject$.asObservable();
 
-  constructor(private httpClient: HttpClient,
-              private cookieService: CookieService,
-              private toastrService: ToastrService
-  )
-  {
-    this.checkToken();
-  }
-
-
-  /**
-   * This checks if the session is already authenticated
-   */
-  getProfile(): Observable<AuthToken>
-  {
-    return new Observable<AuthToken>(observer =>
-    {
-      this.httpClient.get<AuthToken>(`${environment.baseURL}/api/spvitamin/authenticate`).subscribe(token =>
-      {
-        // OK
-        this.loginSuccess(token);
-        observer.next(token);
-      }, error =>
-      {
-        // error
-        this.loginSubject$.next(false);
-        observer.error(error);
-      });
-    });
-  }
+	constructor(private httpClient: HttpClient,
+				private cookieService: CookieService,
+				private toastrService: ToastrService
+	)
+	{
+		this.checkToken();
+	}
 
 
-  /**
-   * Calling auth with basic header to retrieve token
-   * @param username
-   * @param password
-   */
-  login(username: string, password: string): Observable<AuthToken>
-  {
-    return new Observable<AuthToken>(observer =>
-    {
-      let headers = new HttpHeaders();
-      // Accended characters fix
-      headers = headers.append('Authorization', 'Basic ' + btoa(unescape(encodeURIComponent(username + ':' + password))));
-      this.httpClient.get<AuthToken>(`${environment.baseURL}/api/spvitamin/authenticate`, {headers}).subscribe(token =>
-      {
-        // OK
-        this.loginSuccess(token);
-        observer.next(token);
-      }, error =>
-      {
-        // error
-        this.logout();
-        observer.error(error);
-      });
-    });
-  }
-
-  /**
-   * logout
-   */
-  logout(withWarning?: boolean): void
-  {
-    console.log('logout');
-
-    if (this.getToken())
-    {
-      if (withWarning)
-      {
-        this.toastrService.warning('Please login again!', 'Session expired!');
-      }
-      this.httpClient.post(`${environment.baseURL}/api/spvitamin/logout`, {}).subscribe(res =>
-      {
-        console.log(res);
-        this.loginSubject$.next(false);
-      });
-    }
-    this.cleanUpSessionStorage();
-  }
-
-  private cleanUpSessionStorage(): void
-  {
-    sessionStorage.removeItem('token');
-    this.cookieService.deleteAll();
-  }
-
-  /**
-   * Handle authorization errors from error interceptor
-   * @param error
-   */
-  handleAuthError(error: HttpErrorResponse): void
-  {
-    this.logout();
-  }
-
-  renewToken(): void
-  {
-    const token = this.getToken();
-    if (!token)
-    {
-      return;
-    }
-
-    let headers = new HttpHeaders();
-    headers = headers.append('Authorization', 'Bearer ' + token.jwt);
-    this.httpClient.get<AuthToken>(`${environment.baseURL}/api/spvitamin/authenticate`, {headers}).subscribe(token =>
-    {
-      this.loginSuccess(token, false);
-    }, error =>
-    {
-      this.logout();
-    });
-  }
-
-  private loginSuccess(token: AuthToken, withInfo: boolean = true): void
-  {
-    console.log('loginSuccess');
-
-    sessionStorage.setItem('token', JSON.stringify(token));
-    if (token)
-    {
-      const tokenValidSeconds = this.getTokenValidSeconds(token);
-      const tokenValidMinutes = Math.round(tokenValidSeconds / 60);
-      console.log('time until expire', tokenValidSeconds);
-      if (withInfo)
-      {
-        this.toastrService.success(`Session validity: ${tokenValidMinutes} minutes`, `Welcome ${token.sub}`);
-      }
-    }
-    this.loginSubject$.next(true);
-  }
+	/**
+	 * This checks if the session is already authenticated
+	 */
+	getProfile(): Observable<SpvitaminSecurity.AuthorizationToken>
+	{
+		return new Observable<SpvitaminSecurity.AuthorizationToken>(observer =>
+		{
+			this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(`${environment.baseURL}/api/spvitamin/authenticate`).subscribe(token =>
+			{
+				// OK
+				this.loginSuccess(token);
+				observer.next(token);
+			}, error =>
+			{
+				// error
+				this.loginSubject$.next(false);
+				observer.error(error);
+			});
+		});
+	}
 
 
-  public checkToken(t?: AuthToken): AuthToken | undefined
-  {
-    const token = t ?? this.getToken();
-    if (!token)
-    {
-      this.logout(true);
-      return undefined;
-    }
+	/**
+	 * Calling auth with basic header to retrieve token
+	 * @param username
+	 * @param password
+	 */
+	login(username: string, password: string): Observable<SpvitaminSecurity.AuthorizationToken>
+	{
+		return new Observable<SpvitaminSecurity.AuthorizationToken>(observer =>
+		{
+			let headers = new HttpHeaders();
+			// Accended characters fix
+			headers = headers.append('Authorization', 'Basic ' + btoa(unescape(encodeURIComponent(username + ':' + password))));
+			this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(`${environment.baseURL}/api/spvitamin/authenticate`, {headers}).subscribe(token =>
+			{
+				// OK
+				this.loginSuccess(token);
+				observer.next(token);
+			}, error =>
+			{
+				// error
+				this.logout();
+				observer.error(error);
+			});
+		});
+	}
 
-    const tokenValidSeconds = this.getTokenValidSeconds(token);
-    console.log('checkToken() sub: \'' + token.sub + '\' valid: ' + tokenValidSeconds + ' seconds');
+	/**
+	 * logout
+	 */
+	logout(withWarning?: boolean): void
+	{
+		console.log('logout');
 
-    if (tokenValidSeconds > 0)
-    {
-      this.loginSubject$.next(true);
-      return token;
-    }
-    else
-    {
-      this.logout(true);
-      return undefined;
-    }
-  }
+		if (this.getToken())
+		{
+			if (withWarning)
+			{
+				this.toastrService.warning('Please login again!', 'Session expired!');
+			}
+			this.httpClient.post(`${environment.baseURL}/api/spvitamin/logout`, {}).subscribe(res =>
+			{
+				console.log(res);
+				this.loginSubject$.next(false);
+			});
+		}
+		this.cleanUpSessionStorage();
+	}
+
+	private cleanUpSessionStorage(): void
+	{
+		sessionStorage.removeItem('token');
+		this.cookieService.deleteAll();
+	}
+
+	/**
+	 * Handle authorization errors from error interceptor
+	 * @param error
+	 */
+	handleAuthError(error: HttpErrorResponse): void
+	{
+		this.logout();
+	}
+
+	renewToken(): void
+	{
+		const token = this.getToken();
+		if (!token)
+		{
+			return;
+		}
+
+		let headers = new HttpHeaders();
+		headers = headers.append('Authorization', 'Bearer ' + token.jwt);
+		this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(`${environment.baseURL}/api/spvitamin/authenticate`, {headers}).subscribe(token =>
+		{
+			this.loginSuccess(token, false);
+		}, error =>
+		{
+			this.logout();
+		});
+	}
+
+	private loginSuccess(token: SpvitaminSecurity.AuthorizationToken, withInfo: boolean = true): void
+	{
+		console.log('loginSuccess');
+
+		sessionStorage.setItem('token', JSON.stringify(token));
+		if (token)
+		{
+			const tokenValidSeconds = this.getTokenValidSeconds(token);
+			const tokenValidMinutes = Math.round(tokenValidSeconds / 60);
+			console.log('time until expire', tokenValidSeconds);
+			if (withInfo)
+			{
+				this.toastrService.success(`Session validity: ${tokenValidMinutes} minutes`, `Welcome ${this.getDisplayName()}`);
+			}
+		}
+		this.loginSubject$.next(true);
+	}
 
 
-  public getTokenValidSeconds(token?: AuthToken): number
-  {
-    if (!token)
-    {
-      return 0;
-    }
-    return Math.round((new Date(token.exp).getTime() - new Date().getTime()) / 1000);
-  }
+	public checkToken(t?: SpvitaminSecurity.AuthorizationToken): SpvitaminSecurity.AuthorizationToken | undefined
+	{
+		const token = t ?? this.getToken();
+		if (!token)
+		{
+			this.logout(true);
+			return undefined;
+		}
+
+		const tokenValidSeconds = this.getTokenValidSeconds(token);
+		console.log('checkToken() sub: \'' + token.sub + '\' valid: ' + tokenValidSeconds + ' seconds');
+
+		if (tokenValidSeconds > 0)
+		{
+			this.loginSubject$.next(true);
+			return token;
+		}
+		else
+		{
+			this.logout(true);
+			return undefined;
+		}
+	}
 
 
-  public getToken(): AuthToken | undefined
-  {
-    const tokenString = sessionStorage.getItem('token');
-    if (tokenString === null)
-    {
-      return undefined;
-    }
-    return JSON.parse(tokenString);
-  }
+	public getTokenValidSeconds(token?: SpvitaminSecurity.AuthorizationToken): number
+	{
+		if (!token)
+		{
+			return 0;
+		}
+		return Math.round((new Date(token.exp).getTime() - new Date().getTime()) / 1000);
+	}
 
 
-  getUserName(): string
-  {
-    return this.getToken()?.sub ?? 'Anonymous';
-  }
+	public getToken(): SpvitaminSecurity.AuthorizationToken | undefined
+	{
+		const tokenString = sessionStorage.getItem('token');
+		if (tokenString === null)
+		{
+			return undefined;
+		}
+		return JSON.parse(tokenString);
+	}
+
+
+	getUserName(): string
+	{
+		return this.getToken()?.sub ?? 'Anonymous';
+	}
+
+
+	getDisplayName(): string
+	{
+		return this.getToken()?.preferred_username ?? this.getUserName();
+	}
 }
 ```
 
@@ -418,7 +424,6 @@ This sample shows how to create a token by the application itself. Of course her
 could be used.
 
 ```java
-
 @RestController
 @RequiredArgsConstructor
 public class AuthController implements AuthApi
@@ -432,10 +437,7 @@ public class AuthController implements AuthApi
     @LoggedRestMethod(eventId = 1, subsystem = Constants.SUBSYSTEM_NAME)
     public AuthorizationToken authenticateUsingGET(String traceId)
     {
-        AuthenticatedUser authenticatedUser = this.authorizationService.getAuthenticatedUser();
-
-        return tokenProvider.generateToken(authenticatedUser.getUsername(),
-                new TokenClaims(authenticatedUser.getUserId(), authenticatedUser.getAuthorities(), authenticatedUser.getLdapUrl()));
+        return tokenProvider.generateToken(this.authorizationService.getAuthenticatedUser());
     }
 }
 ```
@@ -463,22 +465,23 @@ The token contains the following information:
 ```json
 {
   "sub": "admin",
-  "iat": 1740121139,
-  "exp": 1740124739,
-  "uid": 1,
+  "iat": 1742897897,
+  "exp": 1742901497,
+  "uid": 202,
   "rls": [
-    "USER_ADD_ROLE",
-    "USER_CREATE_USER",
-    "USER_DELETE_ROLE",
-    "ROLE_USER",
-    "ROLE_ADMIN",
-    "USER_UPDATE_USER",
-    "USER_GET_ALL_USERS",
-    "USER_GET_USER",
-    "USER_DELETE_USER",
-    "ROLE_EMPTY"
-  ],
-  "ldap": "Not an AD user"
+    [
+      "USER_ADD_ROLE",
+      "USER_CREATE_USER",
+      "USER_DELETE_ROLE",
+      "ROLE_USER",
+      "ROLE_ADMIN",
+      "USER_UPDATE_USER",
+      "USER_GET_ALL_USERS",
+      "USER_GET_USER",
+      "USER_DELETE_USER",
+      "ROLE_EMPTY"
+    ]
+  ]
 }
 ```
 
