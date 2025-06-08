@@ -5,6 +5,7 @@ Contents:
   * [LongUtils](#longutils)
   * [MapUtils](#maputils)
   * [OffsetDateTimeUtils](#offsetdatetimeutils)
+  * [ResponseEntityUtils](#responseentityutils)
 <!-- TOC -->
 
 ## ListUtils
@@ -91,5 +92,30 @@ public final class OffsetDateTimeUtils
     public static OffsetDateTime fromTimestamp(Timestamp timestamp);
     public static OffsetDateTime fromString(String dateAsString);
     private static <T> T tryConvertFromString(String dateAsString, Class<T> clazz);
+}
+```
+
+## ResponseEntityUtils
+
+**Dependencies**: `spvitamin-spring-general`.
+
+To get the body easily from a `ResponseEntity`, we can use the `ResponseEntityUtils` class like this:
+
+```java
+ResponseClass = ResponseEntityUtils.get(responseEntity);
+```
+
+```java
+public final class ResponseEntityUtils
+{
+    public static <T> T get(ResponseEntity<T> responseEntity)
+    {
+        if (responseEntity != null && responseEntity.hasBody())
+        {
+            return responseEntity.getBody();
+        }
+
+        throw new IllegalStateException("Invalid http response!");
+    }
 }
 ```
