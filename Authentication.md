@@ -8,7 +8,7 @@ Contents:
   * [Frontend](#frontend)
     * [LoginComponent](#logincomponent)
     * [AuthService](#authservice)
-    * [AppComponent](#appcomponent)
+    * [app-config.ts](#app-configts)
   * [Backend](#backend)
     * [Username/password authentication](#usernamepassword-authentication)
     * [OAuth2 authentication](#oauth2-authentication)
@@ -42,13 +42,14 @@ Additional providers can be easily integrated.
         - **Without authentication**: To check whether the session is authenticated using any method.
         - **With Basic authentication**: It attempts to authenticate the user against the local user database or LDAP.
         - **With a Bearer token**: It extends the validity of the token.
+    - It can be configured if the token should really be returned to the caller, or it should be provided only as a cookie. If the call comes from a backend service, the token is returned always. 
 - **OAuth2 endpoint**: `/api/spvitamin/oauth2/authorization?provider=microsoft`
     - This acts as a proxy, forwarding the frontend's request to initiate the authentication flow.
 
 ### How it works
 - Frontend calls the `/api/spvitamin/authentication-repository` endpoint to get the list of configured authentication methods.
 - If the user chooses Username/Password, then the frontend displays the fields for entering the data and calls the
-  `/api/spvitamin/authenticate` endpoint with basic authentication. This returns immediatelly an `AuthorizationToken` if the credentials were correct.
+  `/api/spvitamin/authenticate` endpoint with basic authentication. This returns immediately an `AuthorizationToken` if the credentials were correct.
 - In all the other cases the frontend calls the `/api/spvitamin/oauth2/authorization?provider=microsoft` endpoint with the
   chosen provider.
 - The backend initiates the authentication flow.
@@ -56,15 +57,14 @@ Additional providers can be easily integrated.
 - The backend redirects back to the site, which was provided as `referer` in the `/api/spvitamin/oauth2/authorization?provider=microsoft` request.
 - The frontend calls the `/api/spvitamin/authenticate` endpoint in the AppComponent to check if the session is authenticated and if so to get the token.
 
-As we can see, the authentication flow in **initiated by the backend** not by the frontend. This has many advantages:
+As we can see, the authentication flow is **initiated by the backend** not by the frontend. This has many advantages:
 - None of the authentication parameter must be exposed to the frontend, everything is kept securely in the backend.
 - The frontend doesn't have to know anything about the underlying authentication mechanism. 
 - There is only one common oauth2 authorization endpoint in the backend. One can allow more than one frontend - which might be served on different URLs - to use this kind of authentication. Otherwise, one would have to register each and every Redirect URIs with the provider, if the provider allows more. 
 
 ## Frontend
 
-The `/api/spvitamin/authentication-repository` endpoint is configured by the `spvitamin-spring-security` package. It can be called without authentication and
-returnes a Json structure as follows:
+The `/api/spvitamin/authentication-repository` endpoint is configured by the `spvitamin-spring-security` package. It can be called without authentication and returnes a Json structure as follows:
 
 ```json
 {
@@ -153,12 +153,15 @@ onLogin()
 		const userName = (submitData['username'] as Ngface.TextInput.Data).value!;
 		const password = (submitData['password'] as Ngface.TextInput.Data).value!;
 
-		this.authService.login(userName, password).subscribe(data =>
-		{
-			this.router.navigateByUrl(this.returnUrl);
-		}, error =>
-		{
-			this.errorText = 'Invalid username or password!';
+		this.authenticationRepositoryService.authService?.login(userName, password).subscribe({
+			next: token =>
+			{
+				this.router.navigateByUrl(this.returnUrl);
+			},
+			error: err =>
+			{
+				this.errorText = 'Invalid username or password!';
+			}
 		});
 	}
 }
@@ -183,42 +186,55 @@ onAuthenticationSelect(type: AuthenticationType)
 
 ### AuthService
 ```typescript
+export interface AuthConfig
+{
+	baseUrl: string;
+	autoRenew: boolean;
+}
+
+
+export function configureAuthService(authService: AuthService, config: AuthConfig)
+{
+	authService.configure(config);
+	return firstValueFrom(
+		authService.getProfile().pipe(catchError(() => of(null)))
+	);
+}
+
+
 @Injectable({
 	providedIn: 'root'
 })
-export class AuthService
+export class AuthService extends ConfigurableService<AuthConfig> implements AbstractAuthService
 {
-	private loginSubject$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
-	public loggedIn$ = this.loginSubject$.asObservable();
+	protected token$ = new BehaviorSubject<SpvitaminSecurity.AuthorizationToken | null>(null);
+	private refreshing = false;
+	private refreshQueue$ = new Subject<void>();
+	private refreshTimerSub: any;
 
-	private loginPageVisibleSubject$ = new BehaviorSubject<boolean>(false);
-	public loginPageVisible$ = this.loginPageVisibleSubject$.asObservable();
-
-	public isRefreshing = false;
-
-	setLoginPageVisible(value: boolean)
+	private _displayName$ = this.token$.pipe(map(t => t?.preferred_username ?? t?.sub ?? 'Anonymous'));
+	public get displayName$(): Observable<string | undefined>
 	{
-		this.loginPageVisibleSubject$.next(value);
+		return this._displayName$;
 	}
 
-	get isLoginPageVisible(): boolean
+
+	get accessToken(): string | null
 	{
-		return this.loginPageVisibleSubject$.value;
+		const t = this.token$.value;
+		return t && Date.now() < new Date(t.exp).getTime() ? t.jwt : null;
 	}
 
 
 	get isLoggedIn(): boolean
 	{
-		return this.loginSubject$.value;
+		return this.accessToken !== null;
 	}
 
 
-	constructor(private httpClient: HttpClient,
-				private cookieService: CookieService,
-				private toastrService: ToastrService
-	)
+	constructor(private httpClient: HttpClient)
 	{
-		this.checkToken().subscribe();
+		super();
 	}
 
 
@@ -230,18 +246,18 @@ export class AuthService
 		console.log('getProfile()');
 		return new Observable<SpvitaminSecurity.AuthorizationToken>(observer =>
 		{
-			this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(`${environment.baseURL}/api/spvitamin/authenticate`).subscribe({
+			this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(`${this.config.baseUrl}/api/spvitamin/authenticate`).subscribe({
 				next: token =>
 				{
 					// OK
 					console.log(`getProfile successful for ${token.sub}`);
-					this.loginSuccess(token, false);
+					this.loginSuccess(token);
 					observer.next(token);
 				}, error: err =>
 				{
 					// error
 					console.log('getProfile failed', err);
-					this.loginSubject$.next(false);
+					this.token$.next(null);
 					observer.error(err);
 				}
 			});
@@ -255,10 +271,8 @@ export class AuthService
 	 * @param password
 	 * @param withInfo
 	 */
-	login(username: string, password: string, withInfo: boolean = true): Observable<SpvitaminSecurity.AuthorizationToken>
+	login(username: string, password: string): Observable<void>
 	{
-		this.isRefreshing = true;
-
 		let headers = new HttpHeaders().append(
 			'Authorization',
 			'Basic ' + btoa(unescape(encodeURIComponent(`${username}:${password}`)))
@@ -266,18 +280,18 @@ export class AuthService
 
 		return this.logout().pipe(
 			switchMap(() => this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(
-				`${environment.baseURL}/api/spvitamin/authenticate`,
+				`${this.config.baseUrl}/api/spvitamin/authenticate`,
 				{
 					headers,
 					withCredentials: true
 				})),
-			tap(token => this.loginSuccess(token, withInfo)),
+			tap(token => this.loginSuccess(token)),
+			map(() => void 0),
 			catchError(error =>
 			{
 				// ha a login hibás, attól még a logout már megtörtént
 				return throwError(() => error);
 			}),
-			finalize(() => this.isRefreshing = false)
 		);
 	}
 
@@ -289,27 +303,15 @@ export class AuthService
 	{
 		console.log('logout');
 
-		const hasToken = !!this.getToken();
-
-		if (!hasToken)
-		{
-			this.cleanUpSessionStorage();
-			return of(void 0); // nincs token, azonnal visszatérünk
-		}
-
-		return this.httpClient.post(`${environment.baseURL}/api/spvitamin/logout`, {}).pipe(
+		return this.httpClient.post<void>(`${this.config.baseUrl}/api/spvitamin/logout`, {}).pipe(
 			tap(() =>
 			{
-				if (withWarning)
-				{
-					this.toastrService.warning('Please login again!', 'Session expired!');
-				}
+				console.log('logout successful');
 			}),
-			mapTo(void 0), // típus: Observable<void>
+			catchError(() => of(void 0)),
 			finalize(() =>
 			{
 				this.cleanUpSessionStorage();
-				this.loginSubject$.next(false);
 			})
 		);
 	}
@@ -317,9 +319,11 @@ export class AuthService
 
 	private cleanUpSessionStorage(): void
 	{
-		sessionStorage.removeItem('token');
-		this.cookieService.deleteAll();
+		console.log('cleanUpSessionStorage()');
+		this.clearRefreshTimer();
+		this.token$.next(null);
 	}
+
 
 	/**
 	 * Handle authorization errors from error interceptor
@@ -331,135 +335,134 @@ export class AuthService
 	}
 
 
-	private renewToken$(token: SpvitaminSecurity.AuthorizationToken): Observable<SpvitaminSecurity.AuthorizationToken>
+	refreshToken(): Observable<void>
 	{
+		const token = this.token$.value;
+		if (!token)
+		{
+			return of(void 0) as Observable<void>;
+		}
+
+		if (this.refreshing)
+		{
+			return this.refreshQueue$.pipe(first(), map(() => void 0));
+		}
+
 		const headers = new HttpHeaders().append('Authorization', 'Bearer ' + token.jwt);
 		return this.httpClient.get<SpvitaminSecurity.AuthorizationToken>(
-			`${environment.baseURL}/api/spvitamin/authenticate`,
+			`${this.config.baseUrl}/api/spvitamin/authenticate`,
 			{headers}
+		).pipe(
+			tap(response =>
+			{
+				this.loginSuccess(response);
+			}),
+			finalize(() =>
+			{
+				this.refreshing = false;
+				this.refreshQueue$.next();
+			}),
+			map(() => void 0),
+			catchError(err =>
+				{
+					return this.logout().pipe(
+						// ha a logout is hibázik, azt lenyeljük
+						catchError(() => of(void 0)),
+						// majd az eredeti hibát továbbdobjuk a hívónak
+						mergeMap(() => throwError(() => err))
+					);
+				}
+			)
 		);
 	}
 
 
-	renewToken(): void
-	{
-		console.log('renewToken()');
-
-		const token = this.getToken();
-		if (!token)
-		{
-			return;
-		}
-
-		this.renewToken$(token).subscribe({
-			next: (token) => this.loginSuccess(token, false),
-			error: () => this.logout().subscribe()
-		});
-	}
-
-
-	private loginSuccess(token: SpvitaminSecurity.AuthorizationToken, withInfo: boolean = true): void
+	protected loginSuccess(token: SpvitaminSecurity.AuthorizationToken): void
 	{
 		console.log(`loginSuccess for ${token.sub}`);
 
-		sessionStorage.setItem('token', JSON.stringify(token));
 		if (token)
 		{
 			const tokenValidSeconds = this.getTokenValidSeconds(token);
-			const tokenValidMinutes = Math.round(tokenValidSeconds / 60);
-			console.log('time until expire', tokenValidSeconds);
-			if (withInfo)
-			{
-				this.toastrService.success(`Session validity: ${tokenValidMinutes} minutes`, `Welcome ${this.getDisplayName()}`);
-			}
+			console.log(`token expires in: ${tokenValidSeconds} seconds`);
 		}
-		this.loginSubject$.next(true);
+		this.token$.next(token);
+		this.scheduleRefresh(token);
 	}
 
 
-	public checkToken(t?: SpvitaminSecurity.AuthorizationToken): Observable<SpvitaminSecurity.AuthorizationToken | undefined>
-	{
-		const token = t ?? this.getToken();
-
-		if (!token)
-		{
-			return this.logout(true).pipe(map(() => undefined));
-		}
-
-		const tokenValidSeconds = this.getTokenValidSeconds(token);
-		console.log('checkToken() sub: \'' + token.sub + '\' valid: ' + tokenValidSeconds + ' seconds');
-
-		if (tokenValidSeconds > 0)
-		{
-			this.loginSubject$.next(true);
-			return of(token);
-		}
-		else
-		{
-			return this.logout(true).pipe(map(() => undefined));
-		}
-	}
-
-
-	public getTokenValidSeconds(token?: SpvitaminSecurity.AuthorizationToken): number
+	public getTokenValidSeconds(token: SpvitaminSecurity.AuthorizationToken): number
 	{
 		if (!token)
 		{
 			return 0;
 		}
+
 		return Math.round((new Date(token.exp).getTime() - new Date().getTime()) / 1000);
 	}
 
 
-	public getToken(): SpvitaminSecurity.AuthorizationToken | undefined
+	private scheduleRefresh(token: SpvitaminSecurity.AuthorizationToken): void
 	{
-		const tokenString = sessionStorage.getItem('token');
-		if (tokenString === null)
+		if (!this.config.autoRenew)
 		{
-			return undefined;
+			return;
 		}
-		return JSON.parse(tokenString);
+		this.clearRefreshTimer();
+		var validSeconds = this.getTokenValidSeconds(token);
+		const delayMs = Math.max(0, validSeconds * 1000 - 30000); // 30 mp ráhagyás
+		this.refreshTimerSub = timer(delayMs).pipe(
+			switchMap(() => this.refreshToken())
+		).subscribe({
+			error: () => this.logout()
+		});
 	}
 
 
-	getUserName(): string
+	private clearRefreshTimer(): void
 	{
-		return this.getToken()?.sub ?? 'Anonymous';
+		if (this.refreshTimerSub)
+		{
+			this.refreshTimerSub.unsubscribe?.();
+			this.refreshTimerSub = null;
+		}
 	}
 
 
-	getDisplayName(): string
+	ignoreInTokenInterceptor(url: string): boolean
 	{
-		return this.getToken()?.preferred_username ?? this.getUserName();
+		const authMarkers = ['/authenticate', '/logout'];
+		return authMarkers.some(m => url.includes(m));
 	}
 }
 ```
 
-### AppComponent
+### app-config.ts
 Checking if the session is authenticated in the `AppComponent`.
 ```typescript
-@Component({
-	selector: 'app-root',
-	templateUrl: './app.component.html',
-	styleUrls: ['./app.component.scss'],
-	imports: [
-		LayoutComponent
-	],
-	standalone: true
-})
-export class AppComponent
+export function initSecurity(repositoryService: AuthenticationRepositoryService, authService: AuthService, oAuthService: OAuthService)
 {
-	title = 'admingui';
-
-	constructor(private authService: AuthService)
-	{
-	}
-
-	ngOnInit(): void
-	{
-		this.authService.getProfile().subscribe();
-	}
+	return () => configureSecurity(
+		repositoryService,
+		authService,
+		{
+			baseUrl: environment.baseURL,
+			autoRenew: true,
+		},
+		oAuthService,
+		{
+			baseUrl: environment.baseURL,
+			clientId: 'e789a21e-1eeb-4081-9a54-6405b5b9dda1',
+			clientSecret: '921a0a93-a98a-4111-bb67-09b05c448d3d',
+			scope: 'openid profile offline_access',
+		});
 }
+
+export const appConfig: ApplicationConfig = {
+	providers: [
+		{provide: APP_INITIALIZER, useFactory: initSecurity, deps: [AuthenticationRepositoryService, AuthService, OAuthService], multi: true}
+	]
+};
 ```
 
 ## Backend
@@ -477,14 +480,13 @@ could be used.
 @RequiredArgsConstructor
 public class AuthController implements AuthApi
 {
-
     private final JwtTokenProvider tokenProvider;
     private final AuthorizationService authorizationService;
 
 
     @Override
     @LoggedRestMethod(eventId = 1, subsystem = Constants.SUBSYSTEM_NAME)
-    public AuthorizationToken authenticateUsingGET(String traceId)
+    public ResponseEntity<AuthorizationToken> authenticateUsingGET(String traceId)
     {
         return tokenProvider.generateToken(this.authorizationService.getAuthenticatedUser());
     }
@@ -500,7 +502,8 @@ jwt:
   private-key-alias: templatekey
   private-key-encryptedPassword: jdP5CKDIu5v2VUafF33pPQ==
   public-key-alias: templatekey
-  expiration-in-minutes: 60
+  expiration: 5m
+  refresh-expiration: 5d
 ```
 
 After this we can use the /authenticate endpoint.
